@@ -1,0 +1,17 @@
+# Core data exploration
+numpy
+pandas
+pyarrow
+
+# Baseline modelling and forecasting
+scikit-learn
+
+# Visualisation and experiment analysis
+matplotlib
+seaborn
+
+# Testing
+pytest
+
+# Add serving, optimisation, and deep-learning dependencies only
+# when the implementation phase requires them.
