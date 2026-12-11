@@ -35,7 +35,7 @@ flowchart TD
 | Queues | `src/gpuflux/queues.py` | Per-model FIFO queue management |
 | Scheduling | `src/gpuflux/scheduler.py` | Static, reactive and resident-replica routing |
 | Workload generation | `src/gpuflux/workloads.py` | Reproducible synthetic Poisson arrivals and burst profiles |
-| Experiment runners | `src/gpuflux/runner.py` | Warm-replica and online threshold scale-up simulation |
+| Experiment runners | `src/gpuflux/runner.py` | Warm-replica, threshold scale-up and matched-stream policy comparison |
 
 ## Named comparison policies
 
@@ -50,8 +50,9 @@ The experiment configuration currently defines three policies:
 The static nine-GPU reference is an always-provisioned comparison point. The
 reactive policy is the existing threshold-based controller; it must not be
 described as predictive. These specifications capture policy parameters and
-placements. A common experiment orchestrator that instantiates all policies
-on one shared request stream is a subsequent implementation step.
+placements. The shared-stream runner now instantiates each policy with a fresh
+cluster and event engine while replaying clones of the same immutable request
+stream. A SHA-256 digest is returned to verify workload identity across runs.
 
 The specifications validate workload-model coverage, GPU ID bounds,
 non-overlapping initial and additional GPU sets, and per-GPU model-memory fit.
@@ -107,7 +108,19 @@ forecast.
    handling.
 2. Add a demand-prediction interface that can be consumed by a scheduler.
 3. Define a predictive scale-up policy with lead time and false-trigger costs.
-4. Build a shared-stream experiment orchestrator for static, reactive and
-   predictive policies, with fixed random seeds and machine-readable outputs.
+4. Add a predictive policy to the shared-stream evaluation harness, with
+   forecast lead time and false-trigger costs.
 5. Add SLO-aware scheduling and capacity constraints.
 6. Only then consider a real inference-serving adapter and GPU validation.
+
+
+## Matched-stream evaluation
+
+The function `run_policy_comparison` accepts one generated request stream and
+runs every selected experiment against clones of that stream. Each run has
+independent mutable request state, event engine, and GPU cluster. The result
+includes a SHA-256 fingerprint of immutable request fields, allowing the
+experiment record to verify that every policy saw identical workload input.
+Static capacity accounting uses the policy's provisioned GPU count; reactive
+capacity accounting changes at its detection time. The output is in-memory
+Python data; CSV export is a separate evaluation/reporting step.
