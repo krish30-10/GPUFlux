@@ -19,7 +19,11 @@ from .events import EventEngine, SimulationEvent
 from .cluster import ManagedGPUDevice, ManagedGPUCluster
 from .queues import RequestQueueManager
 from .workloads import generate_constant_requests, generate_single_burst_requests
-from .runner import run_warm_policy_simulation, run_threshold_scale_up_simulation
+from .runner import (
+    run_warm_policy_simulation,
+    run_threshold_scale_up_simulation,
+    run_policy_comparison,
+)
 from .scheduler import (
     SchedulerDecision,
     StaticScheduler,
@@ -44,5 +48,5 @@ __all__ = [
     "create_warm_cluster", "peek_schedulable_request",
     "remove_queued_request", "generate_constant_requests",
     "generate_single_burst_requests", "run_warm_policy_simulation",
-    "run_threshold_scale_up_simulation",
+    "run_threshold_scale_up_simulation", "run_policy_comparison",
 ]
