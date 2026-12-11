@@ -44,6 +44,11 @@ policy, validates the selected placement, and returns:
 - `provenance`: scenario name, optional workload seed, request count and a
   SHA-256 fingerprint of the immutable request stream.
 
+The summary also reports `total_accounted_gpu_seconds`, which adds startup
+model warm-up to allocated GPU capacity-time, and the corresponding
+per-request value. These are simulated capacity accounting metrics, not
+physical GPU energy or billing measurements.
+
 The fingerprint should be identical for every policy. Static policies are
 charged for their configured GPU count; the reactive policy is charged for
 its initial GPU count up to detection and its target count afterwards. The
