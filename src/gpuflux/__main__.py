@@ -11,7 +11,7 @@ from .runner import run_warm_policy_simulation
 def main():
     config = SimulationConfig(
         duration_hours=1,
-        num_gpus=9,
+        num_gpus=6,
         gpu_memory_capacity_gb=24.0,
         random_seed=42,
     )
