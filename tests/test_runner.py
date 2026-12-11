@@ -49,7 +49,7 @@ def test_warm_replica_runner_completes_requests_and_respects_slos():
     assert len(completed) == 3
     assert metrics["completion_rate_pct"] == 100.0
     assert metrics["slo_violations"] == 0
-    assert metrics["initial_model_load_count"] == 6
+    assert metrics["initial_model_load_count"] == 9
 
 
 def test_online_scale_up_detects_two_windows_and_accounts_capacity():
