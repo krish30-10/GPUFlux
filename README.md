@@ -91,14 +91,23 @@ GPUFlux/
 
 ## Current status
 
-- [x] Repository initialized
-- [ ] Read and summarise the base paper
-- [ ] Verify dataset documentation and schema
-- [ ] Explore a small dataset sample
-- [ ] Define simulator assumptions and workload model
-- [ ] Implement static and reactive baselines
-- [ ] Implement and evaluate predictive scheduling
+- [x] Repository initialized and research plan documented
+- [x] Inspect the Alibaba MAAS trace schema and selected application metrics
+- [x] Build initial trace-based KV-cache allocation experiments
+- [x] Implement reusable discrete-event simulator core
+- [x] Implement warm-replica and online threshold scale-up runners
+- [x] Add initial simulator unit and end-to-end tests
+- [ ] Validate the extracted package by rerunning tests and notebook comparisons
+- [ ] Integrate demand forecasting into GPU replica scheduling
+- [ ] Evaluate predictive scheduling against static and reactive baselines
+- [ ] Add trace adapters and broader workload scenarios
 - [ ] Conduct limited real-serving validation, if feasible
+
+The reusable simulator extraction is currently on the
+`implementation/simulator-core` branch. The original Kaggle notebook and
+uploaded experiment artifacts remain in `handoff/` as the experiment record.
+The current scale-up runner is reactive and threshold-based; forecasting is
+not yet integrated into that decision.
 
 ## Scope note
 
