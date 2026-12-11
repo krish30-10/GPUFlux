@@ -5,11 +5,11 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class SimulationConfig:
-    duration_hours: int = 1
+    duration_hours: int = 24
     time_step_seconds: int = 60
     random_seed: int = 42
-    num_gpus: int = 9
-    gpu_memory_capacity_gb: float = 24.0
+    num_gpus: int = 4
+    gpu_memory_capacity_gb: float = 80.0
     minimum_gpu_allocation: int = 1
     maximum_gpu_allocation: int = 4
     model_load_time_seconds: float = 30.0
