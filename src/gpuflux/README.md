@@ -6,6 +6,7 @@ in the Kaggle notebook.
 ## Modules
 
 - `config.py`: validated simulator and workload configuration.
+- `experiments.py`: named, validated static and reactive policy configurations.
 - `models.py`: inference request data structure.
 - `events.py`: deterministic discrete-event event queue.
 - `cluster.py`: GPU state, model residency and transactional LRU eviction.
@@ -13,6 +14,21 @@ in the Kaggle notebook.
 - `scheduler.py`: static, reactive, and warm-replica scheduling policies.
 - `workloads.py`: reproducible synthetic Poisson arrivals and burst scenarios.
 - `runner.py`: warm-replica and online threshold scale-up simulation runners.
+
+## Named comparison policies
+
+The experiment specifications define three matched-policy configurations:
+
+1. `static_6gpu_baseline`: six GPUs are resident for the full run.
+2. `static_9gpu_reference`: nine GPUs are resident from the beginning.
+3. `reactive_6_to_9gpu`: starts with the six-GPU placement and adds three
+   GPUs after two consecutive ten-second arrival windows each meet the
+   configured threshold of 63 requests.
+
+The specifications validate model coverage, GPU ID bounds, non-overlapping
+initial/additional GPU sets, and per-GPU model-memory fit against a supplied
+simulation configuration and workload set. The reactive detector remains
+reactive; these definitions do not introduce forecasting.
 
 ## Important modelling assumptions
 
