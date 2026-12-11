@@ -40,7 +40,7 @@ def make_stream(arrival_times):
 
 
 def test_warm_replica_runner_completes_requests_and_respects_slos():
-    config = SimulationConfig(duration_hours=1, num_gpus=9)
+    config = SimulationConfig(duration_hours=1, num_gpus=6)
     engine, requests = make_stream([("A", 1), ("B", 2), ("C", 3)])
     scheduler = StaticReplicaScheduler(INITIAL)
     metrics, completed, _ = run_warm_policy_simulation(
