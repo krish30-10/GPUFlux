@@ -380,10 +380,10 @@ def run_policy_comparison(
     selected = tuple(DEFAULT_EXPERIMENTS if experiments is None else experiments)
     if not selected:
         raise ValueError("At least one experiment specification is required")
-    if len({item.name for item in selected}) != len(selected):
-        raise ValueError("Experiment names must be unique")
     if any(not isinstance(item, ExperimentSpec) for item in selected):
         raise TypeError("experiments must contain ExperimentSpec objects")
+    if len({item.name for item in selected}) != len(selected):
+        raise ValueError("Experiment names must be unique")
 
     template = _clone_request_stream(requests)
     fingerprint = _stream_fingerprint(template)
@@ -433,6 +433,13 @@ def run_policy_comparison(
         else:
             raise ValueError(f"Unsupported experiment policy: {experiment.policy_type}")
 
+        startup_warmup = metrics.get("startup_warmup_gpu_seconds", 0.0)
+        metrics["total_accounted_gpu_seconds"] = (
+            metrics["allocated_gpu_seconds"] + startup_warmup
+        )
+        metrics["total_accounted_gpu_seconds_per_request"] = (
+            metrics["total_accounted_gpu_seconds"] / metrics["total_requests"]
+        )
         metrics.update({
             "policy_name": experiment.name,
             "policy_type": experiment.policy_type,
