@@ -1,0 +1,59 @@
+{
+    "project": "GPUFlux",
+    "experiment": "KV-cache resource orchestration",
+    "dataset": "Alibaba Model-as-a-Service 2026 trace",
+    "time_window": {
+        "total_hourly_observations": 168,
+        "development_hours": [
+            24,
+            71
+        ],
+        "validation_hours": [
+            72,
+            167
+        ],
+        "timestamp_start": 12096000,
+        "sampling_interval_seconds": 3600
+    },
+    "pool_constraints": {
+        "minimum_pool_percent": 5.0,
+        "maximum_pool_percent": 100.0,
+        "initial_pool_percent": 10.0
+    },
+    "policies": {
+        "App42c7": {
+            "strategy": "Event-triggered seasonal and trend-aware",
+            "seasonal_safety_factor": 1.1,
+            "event_threshold_percentage_points": 1.0,
+            "event_hold_hours": 2,
+            "trend_safety_factor": 1.4,
+            "scale_down_delay_hours": 3
+        },
+        "App5a3a Decode": {
+            "strategy": "Seasonal",
+            "safety_factor": 1.35,
+            "scale_down_delay_hours": 6
+        },
+        "App5a3a Prefill": {
+            "strategy": "Seasonal",
+            "safety_factor": 1.35,
+            "scale_down_delay_hours": 3
+        }
+    },
+    "evaluation": {
+        "baseline_policies": [
+            "Static 100%",
+            "Fixed 10%"
+        ],
+        "primary_metrics": [
+            "Average Pool (%)",
+            "Pool Reduction (%)",
+            "Capacity-Hours",
+            "Allocation Changes",
+            "Peak Utilisation (%)",
+            "Minimum Headroom (%)",
+            "Overflow Count"
+        ],
+        "gpu_sm_feature": "Excluded from current KV prediction policy"
+    }
+}

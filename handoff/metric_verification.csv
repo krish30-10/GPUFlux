@@ -1,0 +1,8 @@
+Metric,Maximum Absolute Difference,Status
+Average Pool (%),8.881784197001252e-16,PASS
+Pool Reduction (%),1.4210854715202004e-14,PASS
+Capacity-Hours,0.0,PASS
+Allocation Changes,0.0,PASS
+Peak Utilisation (%),0.0,PASS
+Minimum Headroom (%),1.4210854715202004e-14,PASS
+Overflow Count,0.0,PASS

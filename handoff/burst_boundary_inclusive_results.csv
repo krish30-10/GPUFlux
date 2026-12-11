@@ -1,0 +1,5 @@
+Burst Increase (%),Duration (hours),Valid Start Positions,Failure Start Hours,Failing Positions,Total Overflow Hours,Worst Peak Utilisation (%)
+30,1,96,[165],1,1,100.0664765243505
+30,2,95,[165],1,1,100.0664765243505
+30,3,94,[165],1,1,100.0664765243505
+30,4,93,[],0,0,98.26707712705442

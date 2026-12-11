@@ -1,0 +1,5 @@
+comparison,metric,mean_paired_difference,ci_2_5_pct,ci_97_5_pct
+GPUFlux Dynamic - Static 9 GPUs,GPU-seconds,-8310.0,-8310.0,-8310.0
+GPUFlux Dynamic - Static 9 GPUs,SLO violation rate (percentage points),0.5144359909542782,0.27327777394228364,0.7952299421798092
+GPUFlux Dynamic - Static 9 GPUs,Mean latency (seconds),0.04601695069110542,0.03664328383881544,0.05627674547768169
+GPUFlux Dynamic - Static 9 GPUs,P95 latency (seconds),0.12078903093179341,0.08171281957452876,0.1643078989566559

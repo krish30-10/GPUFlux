@@ -1,0 +1,4 @@
+Model,Precision,Recall,F1,Actual spikes,Predicted spikes
+KV change only,0.4444444444444444,0.8,0.5714285714285714,5,9
+GPU SM change only,0.3076923076923077,0.8,0.4444444444444444,5,13
+KV + GPU SM changes,0.36363636363636365,0.8,0.5,5,11
