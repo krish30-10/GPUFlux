@@ -33,8 +33,9 @@ def test_event_engine_orders_events_and_preserves_ties():
 
 def test_event_engine_rejects_past_events():
     engine = EventEngine()
-    engine.schedule(2, "future")
-    engine.run(lambda event, _: None, until=1)
+    engine.schedule(1, "advance_clock")
+    engine.run(lambda event, _: None)
+    assert engine.current_time == 1.0
     with pytest.raises(ValueError):
         engine.schedule(0, "past")
 
