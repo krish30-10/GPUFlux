@@ -1,12 +1,18 @@
 # Source code
 
-Planned modules:
+The reusable simulator implementation is now in `src/gpuflux/`.
 
-- `workload/` — trace ingestion, validation, and workload generation.
-- `simulator/` — GPU capacity, model residency, queues, and execution abstraction.
-- `prediction/` — demand forecasting and forecast evaluation.
-- `scheduler/` — static, reactive, and predictive policies.
-- `orchestration/` — optional serving and execution integration.
-- `evaluation/` — metrics, experiment runners, and reporting.
+- `gpuflux/config.py` — simulation configuration and workload specifications.
+- `gpuflux/models.py` — inference request model.
+- `gpuflux/events.py` — discrete-event engine.
+- `gpuflux/cluster.py` — GPU device, cluster and LRU model residency.
+- `gpuflux/queues.py` — per-model FIFO queues.
+- `gpuflux/scheduler.py` — static, reactive and resident-replica policies.
+- `gpuflux/workloads.py` — synthetic workload and burst generation.
+- `gpuflux/runner.py` — warm-replica and online threshold scale-up runners.
 
-Implementation will be added incrementally after dataset inspection and simulator assumptions are documented.
+Forecasting, trace ingestion, predictive scheduling, serving integration and
+expanded evaluation remain follow-on work.
+
+See [architecture](../docs/architecture.md) for the component flow and
+modelling assumptions.
