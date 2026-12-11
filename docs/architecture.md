@@ -28,6 +28,7 @@ flowchart TD
 | Component | Module | Responsibility |
 |---|---|---|
 | Configuration | `src/gpuflux/config.py` | Simulation settings and workload assumptions |
+| Experiment specifications | `src/gpuflux/experiments.py` | Named, validated policy placements and detector settings |
 | Request model | `src/gpuflux/models.py` | Arrival, service, priority and SLO attributes |
 | Event engine | `src/gpuflux/events.py` | Chronological discrete-event processing |
 | GPU state | `src/gpuflux/cluster.py` | Memory, model residency, active request and LRU eviction |
@@ -35,6 +36,27 @@ flowchart TD
 | Scheduling | `src/gpuflux/scheduler.py` | Static, reactive and resident-replica routing |
 | Workload generation | `src/gpuflux/workloads.py` | Reproducible synthetic Poisson arrivals and burst profiles |
 | Experiment runners | `src/gpuflux/runner.py` | Warm-replica and online threshold scale-up simulation |
+
+## Named comparison policies
+
+The experiment configuration currently defines three policies:
+
+| Name | Initial GPUs | Target GPUs | Policy |
+|---|---:|---:|---|
+| `static_6gpu_baseline` | 6 | 6 | Fixed six-GPU replica placement |
+| `static_9gpu_reference` | 9 | 9 | Fixed nine-GPU replica placement |
+| `reactive_6_to_9gpu` | 6 | 9 | Add three GPUs after two consecutive ten-second windows each contain at least 63 arrivals |
+
+The static nine-GPU reference is an always-provisioned comparison point. The
+reactive policy is the existing threshold-based controller; it must not be
+described as predictive. These specifications capture policy parameters and
+placements. A common experiment orchestrator that instantiates all policies
+on one shared request stream is a subsequent implementation step.
+
+The specifications validate workload-model coverage, GPU ID bounds,
+non-overlapping initial and additional GPU sets, and per-GPU model-memory fit.
+The validation uses the configured model-memory assumptions; it does not
+establish measured hardware feasibility.
 
 ## Request lifecycle
 
@@ -85,7 +107,7 @@ forecast.
    handling.
 2. Add a demand-prediction interface that can be consumed by a scheduler.
 3. Define a predictive scale-up policy with lead time and false-trigger costs.
-4. Compare static, reactive and predictive policies on identical request
-   streams, multiple burst shapes and multiple random seeds.
+4. Build a shared-stream experiment orchestrator for static, reactive and
+   predictive policies, with fixed random seeds and machine-readable outputs.
 5. Add SLO-aware scheduling and capacity constraints.
 6. Only then consider a real inference-serving adapter and GPU validation.
