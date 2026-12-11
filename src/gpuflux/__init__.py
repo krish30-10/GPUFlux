@@ -6,6 +6,14 @@ otherwise by the caller.
 """
 
 from .config import SimulationConfig, WorkloadSpec
+from .experiments import (
+    ExperimentSpec,
+    DEFAULT_EXPERIMENTS,
+    STATIC_6GPU_BASELINE,
+    STATIC_9GPU_REFERENCE,
+    REACTIVE_6_TO_9GPU,
+    get_experiment,
+)
 from .models import InferenceRequest
 from .events import EventEngine, SimulationEvent
 from .cluster import ManagedGPUDevice, ManagedGPUCluster
@@ -25,8 +33,10 @@ from .scheduler import (
 )
 
 __all__ = [
-    "SimulationConfig", "WorkloadSpec", "InferenceRequest",
-    "EventEngine", "SimulationEvent",
+    "SimulationConfig", "WorkloadSpec", "ExperimentSpec",
+    "DEFAULT_EXPERIMENTS", "STATIC_6GPU_BASELINE",
+    "STATIC_9GPU_REFERENCE", "REACTIVE_6_TO_9GPU", "get_experiment",
+    "InferenceRequest", "EventEngine", "SimulationEvent",
     "ManagedGPUDevice", "ManagedGPUCluster",
     "RequestQueueManager", "SchedulerDecision",
     "StaticScheduler", "ReactiveScheduler", "GPUFluxScheduler",
