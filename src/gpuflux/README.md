@@ -13,7 +13,7 @@ in the Kaggle notebook.
 - `queues.py`: per-model FIFO queues.
 - `scheduler.py`: static, reactive, and warm-replica scheduling policies.
 - `workloads.py`: reproducible synthetic Poisson arrivals and burst scenarios.
-- `runner.py`: warm-replica and online threshold scale-up simulation runners.
+- `runner.py`: warm-replica, online threshold scale-up, and matched-policy comparison runners.
 
 ## Named comparison policies
 
@@ -29,6 +29,26 @@ The specifications validate model coverage, GPU ID bounds, non-overlapping
 initial/additional GPU sets, and per-GPU model-memory fit against a supplied
 simulation configuration and workload set. The reactive detector remains
 reactive; these definitions do not introduce forecasting.
+
+## Matched-stream evaluation
+
+Use `run_policy_comparison` with a single request collection generated once
+by `generate_constant_requests` or `generate_single_burst_requests`. The runner
+clones the requests for each policy so mutable dispatch/completion fields do
+not leak between runs. It creates a fresh event engine and GPU cluster per
+policy, validates the selected placement, and returns:
+
+- `summary`: one comparable metrics dictionary per policy;
+- `runs`: per-policy metrics, completed requests, cluster state and detector
+  window counts;
+- `provenance`: scenario name, optional workload seed, request count and a
+  SHA-256 fingerprint of the immutable request stream.
+
+The fingerprint should be identical for every policy. Static policies are
+charged for their configured GPU count; the reactive policy is charged for
+its initial GPU count up to detection and its target count afterwards. The
+runner does not itself generate a workload, so callers must record the seed
+and scenario used to create the shared stream.
 
 ## Important modelling assumptions
 
