@@ -94,6 +94,12 @@ def test_policy_comparison_runs_all_policies_on_one_unchanged_stream():
     for row in result["summary"]:
         assert row["completed_requests"] == len(source)
         assert row["completion_rate_pct"] == 100.0
+        assert row["total_accounted_gpu_seconds"] == pytest.approx(
+            row["allocated_gpu_seconds"] + row["startup_warmup_gpu_seconds"]
+        )
+        assert row["total_accounted_gpu_seconds_per_request"] == pytest.approx(
+            row["total_accounted_gpu_seconds"] / len(source)
+        )
 
     # The caller's source requests must remain untouched by policy simulations.
     assert original_runtime_fields == {
