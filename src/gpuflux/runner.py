@@ -1,8 +1,12 @@
 """Discrete-event runners for warm-replica and online scale-up policies."""
 
+from dataclasses import replace
+from hashlib import sha256
+import json
+
 import numpy as np
 
-from .cluster import ManagedGPUCluster
+from .events import EventEngine
 from .queues import RequestQueueManager
 from .scheduler import (
     StaticReplicaScheduler,
@@ -275,9 +279,11 @@ def run_threshold_scale_up_simulation(
     # Added GPUs are allocated from detection, including the model-loading
     # interval. Startup model warm-up is accounted separately.
     if state["detected"]:
+        pre_scale_seconds = min(state["detection_time"], makespan)
+        post_scale_seconds = max(0.0, makespan - pre_scale_seconds)
         allocated_gpu_seconds = (
-            len(initial_gpu_ids) * state["detection_time"]
-            + len(target_gpu_ids) * (makespan - state["detection_time"])
+            len(initial_gpu_ids) * pre_scale_seconds
+            + len(target_gpu_ids) * post_scale_seconds
         )
     else:
         allocated_gpu_seconds = len(initial_gpu_ids) * makespan
@@ -299,3 +305,157 @@ def run_threshold_scale_up_simulation(
         "processed_events": event_summary["processed_events"],
     })
     return metrics, completed, cluster, observed
+
+
+
+def _clone_request_stream(requests):
+    """Create independent mutable request objects from one common stream."""
+    from .models import InferenceRequest
+
+    source = list(requests.values()) if hasattr(requests, "values") else list(requests)
+    if not source:
+        raise ValueError("The shared request stream cannot be empty")
+
+    ordered = sorted(source, key=lambda r: (r.arrival_time, r.request_id))
+    ids = [request.request_id for request in ordered]
+    if len(ids) != len(set(ids)):
+        raise ValueError("Request IDs must be unique in the shared stream")
+
+    clones = {}
+    for request in ordered:
+        if not isinstance(request, InferenceRequest):
+            raise TypeError("The shared stream must contain InferenceRequest objects")
+        if request.arrival_time < 0 or request.service_time_seconds <= 0:
+            raise ValueError("Request arrival times must be non-negative and service times positive")
+        clones[request.request_id] = replace(
+            request,
+            start_time=None,
+            dispatch_time=None,
+            completion_time=None,
+            assigned_gpu_id=None,
+        )
+    return clones
+
+
+def _stream_fingerprint(requests):
+    """Stable digest of immutable request attributes shared by every policy."""
+    rows = [
+        [
+            r.request_id,
+            r.workload_id,
+            r.model_id,
+            float(r.arrival_time),
+            float(r.service_time_seconds),
+            int(r.priority),
+            float(r.slo_seconds),
+            r.data_source,
+        ]
+        for r in sorted(requests.values(), key=lambda item: (item.arrival_time, item.request_id))
+    ]
+    encoded = json.dumps(rows, separators=(",", ":"), ensure_ascii=True).encode("utf-8")
+    return sha256(encoded).hexdigest()
+
+
+def run_policy_comparison(
+    config,
+    workloads,
+    requests,
+    experiments=None,
+    scenario_name="shared_request_stream",
+    workload_seed=None,
+):
+    """Run named policies against identical arrivals and service-time samples.
+
+    The request stream is generated once by the caller, then cloned into
+    independent mutable request objects for each policy. Each policy gets a
+    fresh event engine and cluster. Static policies are charged for their
+    configured GPU count; reactive scale-up is charged from detection onward.
+
+    Returns a dictionary containing summary rows, detailed policy runs, and
+    request-stream provenance including a stable SHA-256 digest.
+    """
+    from .experiments import DEFAULT_EXPERIMENTS, ExperimentSpec
+    from .scheduler import StaticReplicaScheduler
+
+    selected = tuple(DEFAULT_EXPERIMENTS if experiments is None else experiments)
+    if not selected:
+        raise ValueError("At least one experiment specification is required")
+    if len({item.name for item in selected}) != len(selected):
+        raise ValueError("Experiment names must be unique")
+    if any(not isinstance(item, ExperimentSpec) for item in selected):
+        raise TypeError("experiments must contain ExperimentSpec objects")
+
+    template = _clone_request_stream(requests)
+    fingerprint = _stream_fingerprint(template)
+    summary = []
+    runs = {}
+
+    for experiment in selected:
+        max_gpu_id = max(experiment.target_gpu_ids)
+        policy_config = replace(config, num_gpus=max_gpu_id + 1)
+        experiment.validate_for(policy_config, workloads)
+
+        policy_requests = _clone_request_stream(template)
+        engine = EventEngine()
+        for request in policy_requests.values():
+            engine.schedule(request.arrival_time, "request_arrival", request)
+
+        if experiment.policy_type == "static_replica":
+            scheduler = StaticReplicaScheduler(experiment.initial_placement)
+            metrics, completed, cluster = run_warm_policy_simulation(
+                engine,
+                policy_requests,
+                policy_config,
+                scheduler,
+                workloads,
+                experiment.initial_placement,
+            )
+            observed = None
+            metrics.update({
+                "initial_gpu_count": len(experiment.initial_gpu_ids),
+                "target_gpu_count": len(experiment.initial_gpu_ids),
+                "detection_time_sec": None,
+                "scale_up_ready_time_sec": None,
+            })
+        elif experiment.policy_type == "reactive_threshold":
+            metrics, completed, cluster, observed = run_threshold_scale_up_simulation(
+                engine,
+                policy_requests,
+                policy_config,
+                workloads,
+                experiment.initial_placement,
+                experiment.additional_replicas,
+                window_seconds=experiment.window_seconds,
+                arrival_threshold=experiment.arrival_threshold,
+                consecutive_windows=experiment.consecutive_windows,
+                require_scale_up=experiment.require_scale_up,
+            )
+        else:
+            raise ValueError(f"Unsupported experiment policy: {experiment.policy_type}")
+
+        metrics.update({
+            "policy_name": experiment.name,
+            "policy_type": experiment.policy_type,
+            "scenario_name": scenario_name,
+            "workload_seed": workload_seed,
+            "request_stream_sha256": fingerprint,
+        })
+        summary.append(dict(metrics))
+        runs[experiment.name] = {
+            "metrics": metrics,
+            "completed": completed,
+            "cluster": cluster,
+            "observed_arrivals_by_window": observed,
+            "requests": policy_requests,
+        }
+
+    return {
+        "summary": summary,
+        "runs": runs,
+        "provenance": {
+            "scenario_name": scenario_name,
+            "workload_seed": workload_seed,
+            "request_count": len(template),
+            "request_stream_sha256": fingerprint,
+        },
+    }
