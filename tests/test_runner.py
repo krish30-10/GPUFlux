@@ -59,7 +59,7 @@ def test_online_scale_up_detects_two_windows_and_accounts_capacity():
         model_load_time_seconds=5.0,
     )
     # One request in each of the first two ten-second windows.
-    engine, requests = make_stream([("A", 1), ("B", 11)])
+    engine, requests = make_stream([("A", 1), ("B", 11), ("A", 26)])
     metrics, completed, cluster, observed = run_threshold_scale_up_simulation(
         engine,
         requests,
@@ -71,7 +71,7 @@ def test_online_scale_up_detects_two_windows_and_accounts_capacity():
         arrival_threshold=1,
         consecutive_windows=2,
     )
-    assert len(completed) == 2
+    assert len(completed) == 3
     assert metrics["detection_time_sec"] == 20.0
     assert metrics["scale_up_ready_time_sec"] == 25.0
     assert metrics["additional_model_load_count"] == 5
