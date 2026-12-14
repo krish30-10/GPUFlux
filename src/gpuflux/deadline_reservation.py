@@ -107,7 +107,6 @@ def simulate_deadline_reservations(
     pending_target = None
     pending_ready = None
     rows = []
-    reservation_rejections = 0
 
     def capacity(placement):
         result = {n: 0.0 for n in names}
@@ -156,7 +155,6 @@ def simulate_deadline_reservations(
             target = _deadline_target(models, desired, active, config, by_name)
             if target is None:
                 event = "reservation_rejected_memory"
-                reservation_rejections += 1
             elif target != active:
                 transient = _reservation_memory(active, target, by_name)
                 if all(v <= config.gpu_memory_gib + 1e-9 for v in transient):
@@ -171,7 +169,6 @@ def simulate_deadline_reservations(
                     event = "reservation_created"
                 else:
                     event = "reservation_rejected_memory"
-                    reservation_rejections += 1
 
         transient = [
             _memory(active, by_name)[i] + reservation_memory[i]
