@@ -12,6 +12,11 @@
 - [Alibaba research evidence](alibaba_research_evidence.md) — forecast and policy replay evidence.
 - [Research paper draft](gpuflux_research_paper_draft.md) — working manuscript; not a peer-reviewed publication.
 
+## GenTD26 GPU-P95 implementation
+
+- [GenTD26 implementation and run guide](../research/gentd26/README.md) — data inputs, reconstruction, V2 runner, outputs, and limitations.
+- [GenTD26 notebook recovery and source map](gentd26_notebook_recovery.md) — original notebook inventory, source-cell map, static validation, known errors, and migration requirements.
+
 ## Protocols by topic
 
 ### Forecasting and temporal validation
@@ -45,15 +50,13 @@
 - [False-positive-aware policy](false_positive_aware_policy_protocol.md)
 - [Cross-GPU policy transfer](cross_gpu_policy_transfer_protocol.md)
 
-## GenTD26 notebook recovery
-
-- [GenTD26 notebook recovery and source map](gentd26_notebook_recovery.md) — source-cell inventory, static validation, evidence limits, and migration requirements.
-
 ## Reproducible entry points
 
 - `experiments/run_forecasts.py`
 - `experiments/evaluate_final_2026_validation.py`
 - `experiments/audit_final_2026_outputs.py`
 - `experiments/consolidate_research_evidence.py`
+- `experiments/gentd26/reconstruct_workload.py`
+- `experiments/gentd26/run_v2.py`
 
 Each protocol should be read alongside its corresponding experiment script and tests. Historical protocols are retained as an audit trail; their presence does not imply that every proposed experiment is part of the final Alibaba result.
