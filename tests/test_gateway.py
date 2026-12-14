@@ -236,3 +236,13 @@ def test_gateway_prefers_ready_replica_with_fewer_in_flight_requests():
     assert response["status"] == "200 OK"
     assert runtime.selected == [1]
     assert captured["port"] == 8101
+
+
+def test_serve_uses_threaded_wsgi_server():
+    gateway, _ = make_gateway()
+    server = gateway.serve(host="127.0.0.1", port=0)
+    try:
+        assert server.server_address[1] > 0
+        assert server.daemon_threads is True
+    finally:
+        server.server_close()
