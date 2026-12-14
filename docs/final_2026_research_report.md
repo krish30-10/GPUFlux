@@ -114,4 +114,4 @@ The Kaggle run generated:
 - `gpuflux_final_2026_margin_calibration.csv`
 - `gpuflux_final_2026_temporal_manifest.csv`
 
-The console output was provided in the research conversation. The row-level CSV contents were not available to this documentation commit, so the arithmetic above is checked against the printed summary values; row-level audit is delegated to `experiments/audit_final_2026_outputs.py`.
+The console output was provided in the research conversation. The row-level CSV contents were not available to this documentation commit, so the arithmetic above is checked against the printed summary values; row-level audit is delegated to `experiments/audit_final_2026_outputs.py`. The Kaggle output did not include `git rev-parse HEAD`, so the exact source commit used for that run is not independently confirmed. Record the checked-out SHA when archiving the audit.
