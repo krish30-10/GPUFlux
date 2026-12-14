@@ -13,6 +13,8 @@ def fixture_data():
     forecasts = []
     for gpu in ("A", "B"):
         for h in range(3, 12):
+            if h == 9:  # hour 9 is the embargo in this fixture
+                continue
             actual = 20.0 + h
             pred = actual - (2.0 if h % 2 else 0.0)
             forecasts.append({"gpu_type": gpu, "target_time_s": h * 3600,
@@ -42,7 +44,12 @@ def test_test_actuals_cannot_change_calibration_margin():
 
 def test_embargo_targets_are_rejected():
     manifest, forecasts = fixture_data()
-    # Hour 9 is the explicit embargo target in this fixture.
+    # Inject an otherwise valid forecast for hour 9, the explicit embargo.
+    forecasts = pd.concat([forecasts, pd.DataFrame([{
+        "gpu_type": "A", "target_time_s": 9 * 3600,
+        "issued_time_s": 8 * 3600, "actual": 29.0,
+        "seasonal_pred": 27.0, "ridge_base_pred": 27.0,
+    }])], ignore_index=True)
     with pytest.raises(ValueError, match="embargo"):
         calibrate_telemetry_margins(forecasts, manifest,
             forecast_columns=("seasonal_pred",), coverage=0.75, minimum_calibration_rows=3)
