@@ -13,7 +13,7 @@ def fixture_data():
     forecasts = []
     for gpu in ("A", "B"):
         for h in range(3, 12):
-            if h == 9:  # hour 9 is the embargo in this fixture
+            if h in (5, 9):  # both embargo hours are excluded from scored forecasts
                 continue
             actual = 20.0 + h
             pred = actual - (2.0 if h % 2 else 0.0)
