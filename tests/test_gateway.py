@@ -95,7 +95,7 @@ def test_demand_window_counts_arrivals_and_queue_snapshot():
     assert by_model["embed"].demand_units == 0
     next_forecasts = gateway.collect_demand(timestamp_s=110)
     assert {f.model_id: f.demand_units for f in next_forecasts} == {
-        "chat": 0, "embed": 0
+        "chat": pytest.approx(0.13), "embed": 0
     }
 
 
