@@ -51,8 +51,9 @@ def test_changed_forecast_cancels_reservation_and_releases_memory():
 
 def test_memory_infeasible_reservation_is_rejected_without_evicting_active():
     models = [ModelSpec("chat", 8, 4), ModelSpec("embed", 8, 4)]
-    steps = [MultiModelStep({"chat": 4}), MultiModelStep({"chat": 4})]
+    steps = [MultiModelStep({"chat": 4}) for _ in range(3)]
     forecasts = [
+        {"chat": 4, "embed": 0},
         {"chat": 4, "embed": 0},
         {"chat": 0, "embed": 4},
     ]
@@ -60,9 +61,9 @@ def test_memory_infeasible_reservation_is_rejected_without_evicting_active():
         models, steps, forecasts, PlacementConfig(1, 8), load_delay_steps=1
     )
     assert rows[0]["event"] == "reservation_created"
-    assert rows[1]["event"] == "reservation_rejected_memory"
-    assert rows[1]["serving_placement"] == [["chat"]]
-    assert rows[1]["total_served"] == 4
+    assert rows[2]["event"] == "reservation_rejected_memory"
+    assert rows[2]["serving_placement"] == [["chat"]]
+    assert rows[2]["total_served"] == 4
 
 
 def test_accounting_and_memory_guardrails_hold():
