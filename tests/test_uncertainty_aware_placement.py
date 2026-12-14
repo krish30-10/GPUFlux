@@ -30,7 +30,7 @@ def test_uncertainty_score_is_normalized_by_issued_forecast():
     ) == pytest.approx(0.5)
 
 
-def test_high_uncertainty_falls_back_and_low_uncertainty_uses_upper_bound():
+def test_high_uncertainty_uses_demand_envelope_and_low_uncertainty_uses_upper_bound():
     models, steps, uncertainty, config = _inputs()
     low = simulate_uncertainty_aware_placement(
         models, steps, uncertainty, config,
@@ -42,8 +42,22 @@ def test_high_uncertainty_falls_back_and_low_uncertainty_uses_upper_bound():
     )
     assert not any(row["uncertainty_review_active"] for row in low)
     assert all(row["uncertainty_review_active"] for row in high)
-    assert all(row["placement_basis"] == "reactive_fallback" for row in low)
+    assert all(row["placement_basis"] == "demand_envelope_fallback" for row in low)
     assert all(row["placement_basis"] == "upper_forecast_bound" for row in high)
+    assert all(row["fallback_strategy"] == "demand_envelope" for row in low)
+
+
+def test_demand_envelope_preserves_next_model_when_forecast_is_understated():
+    models = [ModelSpec("chat", 8, 4), ModelSpec("embed", 8, 4)]
+    steps = [MultiModelStep({"chat": 5, "embed": 0}, {"chat": 0, "embed": 3.75})]
+    uncertainty = [{"chat": 0, "embed": 1.25}]
+    rows = simulate_uncertainty_aware_placement(
+        models, steps, uncertainty, PlacementConfig(2, 8),
+        uncertainty_threshold=0.1, uncertainty_multiplier=0.0, load_delay_steps=0,
+    )
+    assert rows[0]["placement_basis"] == "demand_envelope_fallback"
+    assert rows[0]["requested_placement"] is not None
+    assert sum(len(gpu) for gpu in rows[0]["requested_placement"]) == 2
 
 
 def test_summary_accounts_for_forecast_and_fallback_steps():
@@ -54,6 +68,7 @@ def test_summary_accounts_for_forecast_and_fallback_steps():
     )
     summary = summarize_uncertainty_aware_placement(rows)
     assert summary["forecast_bound_steps"] + summary["reactive_fallback_steps"] == len(steps)
+    assert summary["fallback_strategy"] == "demand_envelope"
     assert summary["peak_transient_memory_gib"] <= config.gpu_memory_gib
     assert summary["total_demand"] == pytest.approx(
         summary["total_served"] + summary["total_shortfall"]
