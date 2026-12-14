@@ -29,7 +29,7 @@ def main():
     args = parser.parse_args()
 
     aligned = pd.read_csv(args.aligned)
-    detail, summary, forecast_summary, manifest = evaluate_final_2026_trace(
+    detail, summary, forecast_summary, calibration, manifest = evaluate_final_2026_trace(
         aligned,
         split=TemporalSplit(
             args.train_end, args.validation_end, args.test_end, args.gap_hours
@@ -47,6 +47,7 @@ def main():
         "detail": (detail, "gpuflux_final_2026_policy_detail.csv"),
         "summary": (summary, "gpuflux_final_2026_policy_summary.csv"),
         "forecast_summary": (forecast_summary, "gpuflux_final_2026_forecast_summary.csv"),
+        "calibration": (calibration, "gpuflux_final_2026_margin_calibration.csv"),
         "manifest": (manifest, "gpuflux_final_2026_temporal_manifest.csv"),
     }
     for name, (frame, filename) in outputs.items():
