@@ -15,6 +15,15 @@ from .experiments import (
     get_experiment,
 )
 from .models import InferenceRequest
+from .orchestration import (
+    GPUFluxOrchestrator,
+    GPUState,
+    ModelProfile,
+    ModelDemandForecast,
+    OrchestrationConfig,
+    OrchestrationPlan,
+    ReplicaMigration,
+)
 from .events import EventEngine, SimulationEvent
 from .cluster import ManagedGPUDevice, ManagedGPUCluster
 from .queues import RequestQueueManager
@@ -41,6 +50,9 @@ __all__ = [
     "DEFAULT_EXPERIMENTS", "STATIC_6GPU_BASELINE",
     "STATIC_9GPU_REFERENCE", "REACTIVE_6_TO_9GPU", "get_experiment",
     "InferenceRequest", "EventEngine", "SimulationEvent",
+    "GPUFluxOrchestrator", "GPUState", "ModelProfile",
+    "ModelDemandForecast", "OrchestrationConfig", "OrchestrationPlan",
+    "ReplicaMigration",
     "ManagedGPUDevice", "ManagedGPUCluster",
     "RequestQueueManager", "SchedulerDecision",
     "StaticScheduler", "ReactiveScheduler", "GPUFluxScheduler",
