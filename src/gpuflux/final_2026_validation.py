@@ -97,6 +97,9 @@ def evaluate_final_2026_trace(
         prediction_floor=prediction_floor,
     )
     forecast_summary = summarize_telemetry_margin_test(all_test_detail)
+    calibration["selected_for_policy"] = calibration.apply(
+        lambda row: row.forecast_model == selected_models[row.gpu_type], axis=1
+    )
     detail_rows, summary_rows = [], []
     cadence_hours = 1.0
 
@@ -210,5 +213,6 @@ def evaluate_final_2026_trace(
         pd.concat(detail_rows, ignore_index=True),
         pd.DataFrame(summary_rows).sort_values(["gpu_type", "policy"]).reset_index(drop=True),
         forecast_summary,
+        calibration.sort_values(["gpu_type", "forecast_model"]).reset_index(drop=True),
         manifest,
     )
