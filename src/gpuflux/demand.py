@@ -39,8 +39,9 @@ class DemandForecasterConfig:
 class ModelDemandForecaster:
     """EWMA arrival-rate forecaster with optional trend and backlog pressure.
 
-    Each observe() call represents one completed, fixed-duration observation
-    window. The baseline forecast is:
+    Each observe() call represents one completed observation window. Callers
+    may provide its actual elapsed duration; otherwise the configured window
+    duration is used. The baseline forecast is:
         EWMA(arrivals / window_seconds) + queued_requests / horizon_seconds
 
     When trend_weight > 0, a linear rate-of-change estimate from consecutive
