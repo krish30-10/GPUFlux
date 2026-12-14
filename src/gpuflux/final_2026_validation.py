@@ -165,6 +165,9 @@ def evaluate_final_2026_trace(
             issued_col="issued_time_s",
             target_col="target_time_s",
         )
+        # The replay evaluator preserves the observation key as time_s.
+        # Add an explicit target key before joining target-hour telemetry.
+        detail["target_time_s"] = detail["time_s"]
         detail = detail.merge(
             calibration_window[calibration_window.partition == "test"][
                 ["time_s", "allocated_gpu"] +
