@@ -166,4 +166,5 @@ def test_pending_reservation_counts_only_incremental_memory():
     assert rows[4]["transient_memory_gib_by_gpu"] == [8, 8]
     assert rows[4]["peak_transient_memory_gib"] == 8
     assert rows[6]["reservation_fulfilled"]
-    assert rows[6]["serving_placement"] == [["chat"], ["embed"]]
+    # Activation commits the new target; the old chat replica is released then.
+    assert rows[6]["serving_placement"] == [[], ["embed"]]
