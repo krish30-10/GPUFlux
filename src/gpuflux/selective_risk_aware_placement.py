@@ -29,7 +29,7 @@ def build_selective_review_flags(
 ) -> tuple[list[bool], list[float]]:
     """Flag only steps whose ex-ante forecast/current-demand disagreement crosses threshold."""
     if not steps:
-        raise ValueError("At least one workload step is required")
+        raise ValueError("at least one workload step is required")
     if not model_names or len(set(model_names)) != len(model_names):
         raise ValueError("model_names must be nonempty and unique")
     if review_threshold < 0:
