@@ -64,6 +64,8 @@ def simulate_migration_placement(models: Sequence[ModelSpec],
             active = pending[1]
             event, mode = "placement_activated", pending[2]
             pending = None
+        service_placement = [list(gpu) for gpu in active]
+        service_memory = _memory(active, by_name)
         actual = {n: step.demand.get(n, 0.0) for n in names}
         cap = capacities(active)
         served = {n: min(actual[n], cap[n]) for n in names}
@@ -102,11 +104,11 @@ def simulate_migration_placement(models: Sequence[ModelSpec],
             raise AssertionError("Transient placement exceeds GPU memory")
         rows.append({
             "step": index, "policy": policy, "load_delay_steps": load_delay_steps,
-            "serving_placement": [list(g) for g in active],
+            "serving_placement": service_placement,
             "requested_placement": requested,
-            "serving_gpu_steps": sum(bool(g) for g in active),
-            "resident_replica_steps": sum(len(g) for g in active),
-            "memory_used_gib_by_gpu": _memory(active, by_name),
+            "serving_gpu_steps": sum(bool(g) for g in service_placement),
+            "resident_replica_steps": sum(len(g) for g in service_placement),
+            "memory_used_gib_by_gpu": service_memory,
             "transient_memory_gib_by_gpu": transient,
             "peak_transient_memory_gib": max(transient, default=0.0),
             "demand_by_model": actual, "served_by_model": served,
