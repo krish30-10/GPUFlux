@@ -83,6 +83,7 @@ instrumentation.
 - `gpuflux_final_2026_policy_detail.csv`
 - `gpuflux_final_2026_policy_summary.csv`
 - `gpuflux_final_2026_forecast_summary.csv`
+- `gpuflux_final_2026_margin_calibration.csv`
 - `gpuflux_final_2026_temporal_manifest.csv`
 
 The final report must include negative results, sensitivity, all policy
