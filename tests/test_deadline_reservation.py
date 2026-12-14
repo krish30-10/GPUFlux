@@ -36,7 +36,7 @@ def test_changed_forecast_cancels_reservation_and_releases_memory():
     steps = [MultiModelStep({"chat": 4}) for _ in range(4)]
     forecasts = [
         {"chat": 0, "embed": 4},
-        {"chat": 4, "embed": 0},
+        {"chat": 0, "embed": 0},
         {"chat": 0, "embed": 0},
         {"chat": 0, "embed": 0},
     ]
