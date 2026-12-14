@@ -91,6 +91,7 @@ GPUFlux/
 
 ## Current status
 
+### Research prototype
 - [x] Inspect and prepare the Alibaba MaaS 2026 trace and selected application metrics
 - [x] Build reusable discrete-event simulation and placement/migration research components
 - [x] Implement forecasting with explicit issue/target timestamps
@@ -99,6 +100,20 @@ GPUFlux/
 - [x] Add final CSV output audit and consolidated architecture/research documentation
 - [ ] Run the row-level output audit against the five generated Kaggle CSV files and archive its PASS report
 - [ ] If making physical-savings or serving-quality claims, run a controlled serving deployment with hardware and request-level instrumentation
+
+### Integrated orchestration phase — in progress
+- [x] Create a central, side-effect-free predictive orchestration planner
+- [x] Convert per-model forecast demand into replica targets using target utilization
+- [x] Place model replicas subject to per-GPU memory constraints
+- [x] Pin replicas with active requests and defer unsafe scale-down
+- [x] Emit scale-up, scale-down, and migration recommendations
+- [x] Report unmet demand and infeasible capacity explicitly
+- [x] Add focused orchestration tests and GitHub Actions pytest workflow
+- [ ] Connect forecast production to per-model QPS/queue demand
+- [ ] Integrate planner with request scheduler and replica residency manager
+- [ ] Implement reconciliation and safe model load/drain/migration actions
+- [ ] Add NVIDIA telemetry and GPU runtime adapter
+- [ ] Integrate vLLM serving and run real GPU experiments
 
 The final Alibaba MaaS 2026 experiment is documented in
 [`docs/final_2026_research_report.md`](docs/final_2026_research_report.md),
