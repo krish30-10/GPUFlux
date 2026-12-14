@@ -258,7 +258,7 @@ class VLLMRequestGateway:
             if name.lower() in {"connection", "transfer-encoding", "keep-alive", "upgrade"}:
                 continue
             response_headers.append((name, value))
-        response_headers.append(("Connection", "close"))
+        # WSGI servers manage hop-by-hop connection headers themselves.
         start_response(f"{status} {reason}", response_headers)
         with self._lock:
             self._in_flight[model_id] += 1
