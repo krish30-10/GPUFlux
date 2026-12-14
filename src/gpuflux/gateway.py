@@ -125,6 +125,11 @@ class VLLMRequestGateway:
             raise ValueError("invalid Content-Length")
         return environ["wsgi.input"].read(length) if length else b""
 
+    def serve(self, *, host: str = "127.0.0.1", port: int = 8080):
+        """Run a standard-library WSGI server; bind localhost by default."""
+        from wsgiref.simple_server import make_server
+        return make_server(host, port, self)
+
     def __call__(self, environ, start_response):
         method = environ.get("REQUEST_METHOD", "GET").upper()
         path = environ.get("PATH_INFO", "/")
