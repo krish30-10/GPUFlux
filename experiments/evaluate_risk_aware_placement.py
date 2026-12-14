@@ -43,15 +43,14 @@ def evaluate(
         workload = build_switching_workload(
             steps=steps, burst_length=burst_length, forecast_factor=factor
         )
-        # Synthetic pressure-review trigger: flag only when the issued
-        # next-step demand forecast crosses a declared aggregate threshold.
-        # It is not presented as a calibrated production pressure classifier.
+        # Synthetic trigger: forecasted next-step demand crosses a declared
+        # threshold. This is not a calibrated production pressure classifier.
         flags = [
             sum((step.forecast_next or {}).values()) >= review_threshold
             for step in workload
         ]
         for delay in delays:
-            for policy in ("reactive", "predictive"):
+            for policy in ("static", "reactive", "predictive"):
                 rows = simulate_migration_placement(
                     models, workload, config, policy=policy,
                     load_delay_steps=delay,
@@ -60,7 +59,7 @@ def evaluate(
                 summary.update({
                     "scenario": scenario, "forecast_factor": factor,
                     "load_delay_steps": delay, "policy": policy,
-                    "risk_review_steps": sum(flags),
+                    "risk_review_steps": sum(flags) if policy == "risk_aware" else 0,
                     "reactive_fallback_steps": 0,
                     "service_gap_steps": sum(
                         r["total_demand"] > 0 and r["total_served"] == 0 for r in rows
