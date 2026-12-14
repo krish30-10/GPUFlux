@@ -1,8 +1,8 @@
 # GPUFlux experiment tracks and evidence boundaries
 
-GPUFlux contains multiple related research efforts. They share code and motivation, but their inputs, assumptions, and outputs are not interchangeable.
+GPUFlux contains multiple related research efforts. They share code and motivation, but their inputs, assumptions, and outputs are not interchangeable. Identify the track and evidence type whenever reporting a result.
 
-## Track A — Alibaba MaaS 2026 aggregate telemetry (primary real-world measurement track)
+## Track A — Alibaba MaaS 2026 aggregate telemetry
 
 **Input:** Alibaba MaaS 2026 aggregate GPU telemetry and derived hourly profiles.
 
@@ -20,7 +20,7 @@ Canonical documentation:
 - `docs/consolidated_architecture.md`
 - `docs/alibaba_research_evidence.md`
 
-## Track B — Request-driven discrete-event simulator (synthetic workload track)
+## Track B — Request-driven discrete-event simulator
 
 **Input:** Explicitly synthetic request arrivals, service-time assumptions, model footprints, and simulator configuration.
 
@@ -32,21 +32,33 @@ Canonical documentation:
 
 The historical result bundle is preserved in `handoff/`. Its README describes the provenance and limitations of those artifacts.
 
-## Track C — Kaggle GenTD26 GPU-P95 scheduling experiments (separate, not yet source-controlled here)
+## Track C — Kaggle GenTD26 GPU-P95 predictive provisioning
 
-A separate Kaggle working-directory experiment discussed during project development used 284 prediction observations, hybrid GPU-P95 forecasts, rolling positive-residual quantiles, and simulated replica scheduling. Its exploratory versions included baseline, uncertainty-adjusted, chronological holdout, and bootstrap sensitivity runs.
+This is a separate GPU-P95 workload reconstruction, forecasting, and replica-scheduling experiment. Selected components have now been refactored into the repository package `src/gpuflux/gentd26/` with synthetic-fixture tests.
 
-**Repository status:** The executable notebook/source scripts, exact input-data provenance, and complete generated result bundle for this track are not present in this repository tree at the time this guide was written. The console logs alone are not sufficient for independent reproduction.
+**Implemented in this repository:**
+- Eight-file input validation and 57-second workload reconstruction.
+- Weighted EWMA/GPUFlux hybrid forecast construction.
+- Past-only adaptive bias correction.
+- V2 bounded-replica scheduling with provisioning delay and confirmed scale-down.
+- Non-circular moving-block bootstrap and Holm step-down correction.
+- CLI entry points in `experiments/gentd26/`.
 
-**Required before integration or publication:**
-1. Add the original notebook or refactored source scripts.
-2. Record the dataset source, extraction procedure, schema, units, timestamps, and licence/terms.
-3. Preserve the exact forecast and scheduler implementation, including the final corrected bootstrap inference if used.
-4. Add immutable configuration and environment/version manifests.
-5. Add the per-observation forecast and scheduling traces plus summary CSVs, or a documented artifact location with checksums.
-6. Add an audit script and tests that validate chronology, matched configurations, no-look-ahead residual estimation, and metric arithmetic.
+**Current boundary:** This is a tested modular implementation of selected notebook components, not a complete migration or independent reproduction of every V1–V2.6 experiment. The original notebook has 785 cells; the GenTD26 section is cells 721–772. The source map records the stages, two stored cell errors, and the evidence limitations. V2.6.1 remains unavailable/not generated.
 
-Do not combine Track C metrics with Alibaba MaaS telemetry results. They are separate datasets and evaluation setups.
+The raw Alibaba cluster-trace-v2026-GenAI CSV inputs and the complete output bundle are not included in Git. CI uses small synthetic fixtures; it does not download or execute the full external-data pipeline. Before claiming end-to-end reproducibility, run the reconstruction and experiment workflow against the pinned source dataset and verify all intermediate and final artifacts.
+
+Canonical documentation:
+- `docs/gentd26_notebook_recovery.md`
+- `research/gentd26/README.md`
+
+Do not combine GenTD26 GPU-P95 results with Track A or Track B metrics. The datasets, time bins, forecast definitions, and evaluation assumptions differ.
+
+## Track D — Placement, migration, and uncertainty policies
+
+This track contains reusable policy modules and research protocols for memory-aware placement, migration delay, deadline reservation, calibration, uncertainty handling, and policy robustness.
+
+Each protocol should be interpreted using its own input assumptions, tests, and validation scope. The existence of a protocol or implementation does not imply that its experiment is part of the final Alibaba MaaS evaluation.
 
 ## Reporting rule
 
