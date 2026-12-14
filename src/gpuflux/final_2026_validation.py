@@ -89,8 +89,11 @@ def evaluate_final_2026_trace(
         }
         selected_models[gpu] = min(model_columns, key=lambda column: (errors[column], column))
 
+    eligible_forecasts = forecasts[
+        forecasts.partition.isin(["validation", "test"])
+    ].drop(columns=["partition"])
     calibration, all_test_detail = calibrate_telemetry_margins(
-        forecasts.drop(columns=["partition"]), manifest,
+        eligible_forecasts, manifest,
         forecast_columns=model_columns,
         coverage=coverage,
         minimum_calibration_rows=minimum_calibration_rows,
