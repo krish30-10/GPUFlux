@@ -4,7 +4,7 @@
 
 **Implemented in this branch:** a side-effect-free predictive orchestration planner with model-level demand forecasts, memory-aware replica placement, active-request pinning, scale-up/down recommendations, migration suggestions, and explicit unmet-demand warnings.
 
-**Not implemented yet:** hardware provisioning, model loading/unloading, live metrics collection, online forecast generation from per-model QPS, migration execution, Kubernetes/NVIDIA integration, and live vLLM serving.
+**Not implemented yet:** hardware provisioning, model loading/unloading, live metrics collection, online forecast generation from per-model QPS, migration execution, Kubernetes/NVIDIA integration, and live vLLM serving. The CI test job installs the `analysis` extra because the existing forecast tests import scikit-learn.
 
 ## Decision flow
 
