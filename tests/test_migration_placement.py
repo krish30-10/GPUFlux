@@ -21,7 +21,7 @@ def test_break_before_make_when_overlap_exceeds_memory():
     # resident. BBM evicts chat and exposes one full loading step.
     steps = [MultiModelStep({"chat": 4}, {"chat": 4}),
              MultiModelStep({"chat": 4}, {"chat": 4}),
-             MultiModelStep({"chat": 4}, {"embed": 4}),
+             MultiModelStep({}, {"embed": 4}),
              MultiModelStep({"embed": 4}, {"embed": 4}),
              MultiModelStep({"embed": 4}, {"embed": 4})]
     rows = simulate_migration_placement(models, steps, PlacementConfig(1, 8),
