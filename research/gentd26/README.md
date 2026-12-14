@@ -1,52 +1,102 @@
 # GenTD26 GPU-P95 research track
 
-This directory is reserved for the separate Kaggle GenTD26 GPU-P95 forecasting and predictive-provisioning experiments. It is intentionally separate from the Alibaba aggregate-telemetry replay and the synthetic request-driven simulator.
+GenTD26 is a separate GPU-P95 workload reconstruction, forecasting, and predictive-provisioning experiment. Keep it distinct from the Alibaba MaaS aggregate-telemetry replay and the synthetic request-driven simulator.
 
-## Preservation status
+## Repository implementation
 
-The original GenTD26 work remains in the Kaggle environment. The available conversation records identify these experiment stages and outputs:
+Selected components from the original notebook are now available as an importable package:
 
-- V1 scheduling baseline and policy results.
-- V2 hybrid forecasting and scheduling.
-- V2.1 corrected adaptive predictive scheduler.
-- V2.2 uncertainty-aware provisioning.
-- V2.3 experiment outputs (inventory is still required to identify exact files).
-- V2.4 robustness analysis with 36 configurations and 2,000 bootstrap repetitions.
-- V2.6 final statistical validation with 36 comparisons and 5,000 non-circular moving-block bootstrap repetitions, Holm correction.
-- Final consolidation outputs, including `final_artifact_manifest.csv`, `final_holdout_comparison.csv`, `final_statistical_inference.csv`, `final_three_way_comparison.csv`, `final_v22_ranked_configurations.csv`, and `gpuflux_research_summary.json`.
+| Module | Purpose |
+|---|---|
+| `src/gpuflux/gentd26/data.py` | Validate eight source CSVs and reconstruct the 57-second workload trace |
+| `src/gpuflux/gentd26/forecasting.py` | Weighted EWMA/GPUFlux forecast and past-only adaptive bias correction |
+| `src/gpuflux/gentd26/scheduling.py` | V2 replica scheduler with bounds, provisioning delay, and confirmed scale-down |
+| `src/gpuflux/gentd26/statistics.py` | Non-circular moving-block bootstrap and Holm correction |
 
-Previously reported Kaggle paths include:
+Command-line entry points:
+- `experiments/gentd26/reconstruct_workload.py`
+- `experiments/gentd26/run_v2.py`
 
-- `/kaggle/working/GPUFlux/GenTD26/`
-- `/kaggle/working/GPUFlux/GenTD26/final_workload/genTD26_validated_workload.csv`
-- `/kaggle/working/GPUFlux/GenTD26/final_workload/genTD26_demand_trace.csv`
-- `/kaggle/working/GPUFlux/GenTD26/workload_reconstruction/`
-- `/kaggle/working/GPUFlux/GenTD26/final_consolidation/`
-- Backup dataset mount: `/kaggle/input/datasets/krishsri3010/gpuflux-dec-2026-backup/`
+These modules are selected, tested refactorings. They are not a complete modular port of every V1–V2.6 experiment, and CI's synthetic fixtures do not establish full-data reproducibility.
 
-These paths and artifact names are leads from prior experiment logs, not confirmation that every file is currently present. The exact source notebooks/scripts, inputs, hashes, and full artifact inventory must be verified from the live Kaggle filesystem before migration.
+## Reconstruct the workload
 
-## Inventory before migration
+The reconstruction runner expects these eight CSV files in one input directory:
 
-Run `tools/kaggle_inventory.py` inside the Kaggle notebook environment. It scans the working project, any `GPUFlux_source` working copy, and the named backup dataset mount. It writes:
+| File | Required columns |
+|---|---|
+| `qps.csv` | `timestamp_anon`, `value`, `request_type` |
+| `queue_size_raw_anon.csv` | `timestamp_anon`, `value` |
+| `queue_rt_raw_anon.csv` | `timestamp_anon`, `value` |
+| `pod_gpu_duty_cycle_anon.csv` | `timestamp_anon`, `value` |
+| `pod_gpu_memory_used_bytes_anon.csv` | `timestamp_anon`, `value` |
+| `model_predict_data_anon.csv` | `timestamp_anon`, `value` |
+| `pipeline_inference_data_anon.csv` | `timestamp_anon`, `value` |
+| `basemodel_update_latency_anon.csv` | `timestamp_anon`, `value` |
 
-- `/kaggle/working/gpuflux_kaggle_inventory/file_manifest.csv`
-- `/kaggle/working/gpuflux_kaggle_inventory/file_manifest.json`
+Run from the repository root:
 
-The inventory is read-only. It records file paths, sizes, timestamps, categories, and SHA-256 hashes for files up to 512 MiB. It does not move, rename, delete, or edit source files.
+```bash
+python experiments/gentd26/reconstruct_workload.py \
+  --data-dir /path/to/gentd26_csvs \
+  --output-dir outputs/gentd26/workload
+```
 
-Upload the two manifest files (or the containing folder as a Kaggle output) for review before copying any research artifacts into this repository.
+Outputs:
+- `genTD26_validated_workload.csv`
+- `genTD26_correlation.csv`
+- `reconstruction_metadata.json`
 
-## Migration rules
+The trace uses 57-second bins by default. The source data must be obtained separately from the approved source. Raw data are not committed. Preserve the dataset revision, terms, input file names, and SHA-256 checksums for reproducibility.
 
-1. Preserve the original Kaggle notebook(s) and scripts unchanged.
-2. Identify the canonical source notebook/script and exact dependency/configuration set for each version.
-3. Preserve V1, V2, V2.1, V2.2, V2.3, V2.4, V2.6, and final consolidation as distinct experiment records where source/evidence exists; do not infer missing V2.5 or V2.6.1 artifacts.
-4. Keep raw or licensed datasets out of Git unless redistribution permission and size are confirmed. Record provenance, schema, filters, time bins, and checksums instead.
-5. Exclude empty, duplicate, temporary, cache, and generated files unless they are required to reproduce a published result.
-6. Retain CSV/JSON result artifacts with their generating code, configuration, and a manifest linking each output to its experiment.
-7. Do not claim production GPU savings, measured serving latency, or real-world SLO improvements from offline replay unless those quantities were directly measured.
+## Run V2 scheduling
 
-## Current status
+Prepare a chronological prediction CSV with the following columns:
 
-**Inventory preparation only.** No Kaggle data or GenTD26 experiment code has yet been copied into this repository. This avoids creating an incomplete or misleading migration.
+- `time_bin` — unique time-bin identifier
+- `actual_gpu_p95` — observed GPU P95 for the interval
+- `p95_ewma` — EWMA forecast
+- `p95_gpuflux_predictive` — GPUFlux predictive forecast
+
+Run:
+
+```bash
+python experiments/gentd26/run_v2.py \
+  --predictions /path/to/temporal_forecasting_predictions.csv \
+  --output-dir outputs/gentd26/v2
+```
+
+Optional flags:
+- `--thresholds 30 40 50 60 70` — per-replica capacity thresholds.
+- `--delays 0 1 2 3` — provisioning delays in 57-second intervals.
+
+Outputs:
+- `v2_scheduling_results.csv`
+- `v2_decision_trace.csv`
+- `v2_forecasts.csv`
+
+The metrics are simulation outputs derived from the supplied prediction series. They are not measurements of production GPU allocation, physical GPU savings, energy, serving latency, throughput, or SLOs.
+
+## Notebook provenance and validation status
+
+The original user-provided notebook contains 785 cells; GenTD26 occupies cells 721–772 (52 code cells). The notebook's source map, cell-stage inventory, static extraction checks, and known stored errors are documented in [the recovery map](../../docs/gentd26_notebook_recovery.md).
+
+The extracted notebook section includes dataset discovery, audit and temporal alignment, workload reconstruction, forecast preparation, V2 scheduling, V2.2 uncertainty-aware provisioning, V2.3 chronological holdout validation, V2.4 robustness, V2.5 bootstrap sensitivity, V2.6 statistical validation, and final consolidation.
+
+Two stored execution errors need investigation before claiming a clean end-to-end rerun:
+- Cell 734: `KeyError: 'total_qps'`
+- Cell 749: `TypeError: Object of type int64 is not JSON serializable`
+
+V2.6.1 is unavailable/not generated in the inspected notebook consolidation. Do not invent or report it as completed.
+
+The original notebook and verbatim recovery archive were supplied separately; the large output-bearing notebook and raw data are not duplicated in this Git repository. Preserve the original unchanged. The committed package is the maintainable implementation path for the selected components.
+
+## Migration and reporting rules
+
+1. Pin the source dataset revision, input filenames, schema, units, and checksums.
+2. Keep raw or licensed datasets outside Git unless redistribution permission and repository size are confirmed.
+3. Keep chronological splits and ensure calibration uses only residuals available before each decision time.
+4. Record configuration, random seed, dependency versions, source commit, and output hashes.
+5. Validate intermediate and final outputs against the original notebook before claiming exact reproduction.
+6. Keep V1, V2, V2.1, V2.2, V2.3, V2.4, V2.5, V2.6, and any future corrected-inference version distinguishable; do not infer missing artifacts.
+7. Keep GenTD26 metrics separate from other GPUFlux tracks and describe them as simulation or forecast metrics where appropriate.
