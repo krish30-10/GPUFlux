@@ -15,6 +15,7 @@ dependencies = [
 [project.optional-dependencies]
 test = ["pytest"]
 analysis = ["pyarrow", "scikit-learn", "matplotlib", "seaborn"]
+nvidia = ["nvidia-ml-py>=12"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

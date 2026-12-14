@@ -15,6 +15,18 @@ from .experiments import (
     get_experiment,
 )
 from .models import InferenceRequest
+from .demand import DemandForecasterConfig, ModelDemandForecaster
+from .reconciler import GPUFluxReconciler, ReconcileAction, ReconcileResult
+from .nvml import NvmlTelemetryCollector, NvidiaDeviceTelemetry
+from .orchestration import (
+    GPUFluxOrchestrator,
+    GPUState,
+    ModelProfile,
+    ModelDemandForecast,
+    OrchestrationConfig,
+    OrchestrationPlan,
+    ReplicaMigration,
+)
 from .events import EventEngine, SimulationEvent
 from .cluster import ManagedGPUDevice, ManagedGPUCluster
 from .queues import RequestQueueManager
@@ -41,6 +53,13 @@ __all__ = [
     "DEFAULT_EXPERIMENTS", "STATIC_6GPU_BASELINE",
     "STATIC_9GPU_REFERENCE", "REACTIVE_6_TO_9GPU", "get_experiment",
     "InferenceRequest", "EventEngine", "SimulationEvent",
+    "GPUFluxOrchestrator", "GPUState", "ModelProfile",
+    "ModelDemandForecast", "OrchestrationConfig", "OrchestrationPlan",
+    "ReplicaMigration", "DemandForecasterConfig", "ModelDemandForecaster",
+    "GPUFluxReconciler", "ReconcileAction", "ReconcileResult",
+    "NvmlTelemetryCollector", "NvidiaDeviceTelemetry",
+    "VLLMModelSpec", "VLLMRuntimeAdapter",
+    "VLLMRequestGateway", "PredictiveControlLoop",
     "ManagedGPUDevice", "ManagedGPUCluster",
     "RequestQueueManager", "SchedulerDecision",
     "StaticScheduler", "ReactiveScheduler", "GPUFluxScheduler",
@@ -50,3 +69,6 @@ __all__ = [
     "generate_single_burst_requests", "run_warm_policy_simulation",
     "run_threshold_scale_up_simulation", "run_policy_comparison",
 ]
+
+from .vllm_runtime import VLLMModelSpec, VLLMRuntimeAdapter
+from .gateway import VLLMRequestGateway, PredictiveControlLoop
