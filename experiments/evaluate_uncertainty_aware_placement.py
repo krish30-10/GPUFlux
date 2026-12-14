@@ -1,8 +1,7 @@
-"""Milestone 36: calibrate and test uncertainty-aware predictive placement.
+"""Milestone 37: service-first calibration and robust fallback evaluation.
 
-All workloads, forecast errors, and uncertainty widths are synthetic. Calibration
-scenarios select the gate threshold and upper-bound multiplier; held-out stress
-scenarios are evaluated only after selection and do not influence tuning.
+Workloads and uncertainty widths are synthetic. Calibration selects policy
+parameters; held-out stress scenarios are evaluated only after selection.
 """
 from __future__ import annotations
 
@@ -11,6 +10,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from gpuflux.calibration_selection import select_calibration_candidate
 from gpuflux.migration_placement import (
     simulate_migration_placement,
     summarize_migration_placement,
@@ -110,21 +110,18 @@ def calibrate(models, config, *, steps=36, burst_length=6, delays=(0, 1)):
                 "uncertainty_multiplier": multiplier,
                 "worst_calibration_served_fraction": worst_served,
                 "mean_calibration_resident_replica_steps": mean_replica_steps,
-                "feasible": worst_served >= MIN_CALIBRATION_SERVED_FRACTION,
             })
-    feasible = [row for row in candidates if row["feasible"]]
-    pool = feasible if feasible else candidates
-    # Resource-minimizing selection subject to a predeclared service constraint.
-    selected = min(
-        pool,
-        key=lambda row: (
-            row["mean_calibration_resident_replica_steps"],
-            -row["worst_calibration_served_fraction"],
-            row["uncertainty_multiplier"],
-            row["uncertainty_threshold"],
-        ),
+    selected = select_calibration_candidate(
+        candidates,
+        minimum_served_fraction=MIN_CALIBRATION_SERVED_FRACTION,
     )
-    return selected, pd.DataFrame(candidates)
+    grid = pd.DataFrame(candidates)
+    grid["feasible"] = (
+        grid["worst_calibration_served_fraction"]
+        >= MIN_CALIBRATION_SERVED_FRACTION
+    )
+    grid["selection_mode"] = selected["selection_mode"]
+    return selected, grid
 
 
 def evaluate(*, steps=36, burst_length=6, gpu_count=2, gpu_memory_gib=8.0,
@@ -186,7 +183,17 @@ def evaluate(*, steps=36, burst_length=6, gpu_count=2, gpu_memory_gib=8.0,
                 "uncertainty_fraction": uncertainty_fraction,
                 "load_delay_steps": delay,
                 "policy": "uncertainty_aware_selected",
-                "service_gap_steps": None,
+                "service_gap_steps": sum(
+                    r["total_demand"] > 0 and r["total_served"] == 0
+                    for r in simulate_uncertainty_aware_placement(
+                        models, workload, uncertainty, config,
+                        uncertainty_threshold=selected["uncertainty_threshold"],
+                        uncertainty_multiplier=selected["uncertainty_multiplier"],
+                        load_delay_steps=delay,
+                    )
+                ),
+                "fallback_strategy": "demand_envelope",
+                "selection_mode": selected["selection_mode"],
             })
             test_rows.append(uncertainty_summary)
     return selected, calibration_grid, pd.DataFrame(test_rows)
@@ -205,13 +212,13 @@ def main():
         gpu_count=args.gpu_count, gpu_memory_gib=args.gpu_memory_gib,
     )
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    grid_path = args.output_dir / "gpuflux_m36_calibration_grid.csv"
-    test_path = args.output_dir / "gpuflux_m36_heldout_comparison.csv"
-    selection_path = args.output_dir / "gpuflux_m36_selected_policy.json"
+    grid_path = args.output_dir / "gpuflux_m37_calibration_grid.csv"
+    test_path = args.output_dir / "gpuflux_m37_heldout_comparison.csv"
+    selection_path = args.output_dir / "gpuflux_m37_selected_policy.json"
     grid.to_csv(grid_path, index=False)
     test.to_csv(test_path, index=False)
     pd.Series(selected).to_json(selection_path, indent=2)
-    print("GPUFLUX MILESTONE 36 — UNCERTAINTY-AWARE PLACEMENT")
+    print("GPUFLUX MILESTONE 37 — SERVICE-FIRST CALIBRATION + ROBUST FALLBACK")
     print("CALIBRATION SELECTION")
     print(pd.Series(selected).to_string())
     print("\nHELD-OUT COMPARISON")
