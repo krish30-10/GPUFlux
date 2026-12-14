@@ -17,15 +17,20 @@ def test_make_before_break_when_transient_memory_fits():
 
 def test_break_before_make_when_overlap_exceeds_memory():
     models = [ModelSpec("chat", 8, 4), ModelSpec("embed", 8, 4)]
-    steps = [MultiModelStep({"chat": 4}, {"embed": 4}),
+    # First load chat; then request an embed-only placement while chat is
+    # resident. With one loading step, BBM must evict chat and expose a
+    # one-step service gap before embed activates.
+    steps = [MultiModelStep({"chat": 4}, {"chat": 4}),
+             MultiModelStep({"chat": 4}, {"embed": 4}),
              MultiModelStep({"embed": 4}, {"embed": 4}),
              MultiModelStep({"embed": 4}, {"embed": 4})]
     rows = simulate_migration_placement(models, steps, PlacementConfig(1, 8),
-        policy="predictive", load_delay_steps=0)
-    assert rows[0]["migration_mode"] == "break_before_make"
-    assert rows[0]["peak_transient_memory_gib"] <= 8
-    assert rows[1]["total_served"] == 0
-    assert rows[2]["total_served"] == 4
+        policy="predictive", load_delay_steps=1)
+    assert rows[1]["migration_mode"] == "break_before_make"
+    assert rows[1]["serving_placement"] == [["chat"]]
+    assert rows[1]["peak_transient_memory_gib"] <= 8
+    assert rows[2]["total_served"] == 0
+    assert rows[3]["total_served"] == 4
 
 
 def test_transient_memory_never_exceeds_capacity():
