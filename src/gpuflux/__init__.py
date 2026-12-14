@@ -67,3 +67,5 @@ __all__ = [
     "generate_single_burst_requests", "run_warm_policy_simulation",
     "run_threshold_scale_up_simulation", "run_policy_comparison",
 ]
+
+from .vllm_runtime import VLLMModelSpec, VLLMRuntimeAdapter
