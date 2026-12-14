@@ -76,6 +76,8 @@ instrumentation.
 !python experiments/evaluate_final_2026_validation.py \
   --aligned /kaggle/working/gpuflux_aligned_application_resource.csv \
   --output-dir /kaggle/working
+!git rev-parse HEAD
+!python experiments/audit_final_2026_outputs.py --input-dir /kaggle/working
 ```
 
 ## Final outputs
