@@ -13,7 +13,7 @@ GPUFlux is a research prototype for studying GPU allocation, model placement, an
 3. **Separate: placement, migration, and uncertainty-policy experiments.** Tested modules and protocols for memory-aware placement, migration delay, deadline reservation, calibration, and policy robustness. Each experiment has its own assumptions and evidence boundary.
 4. **Kaggle GenTD26 GPU-P95 experiments.** A separate 284-observation forecasting/scheduling line was explored outside this repository. Its executable source notebook/scripts, input provenance, and complete output bundle are not present on this branch yet; its results are therefore not part of the reproducible GitHub benchmark.
 
-Read [docs/experiment_tracks.md](docs/experiment_tracks.md) before combining or citing results.
+Read [the experiment-track guide](docs/experiment_tracks.md) before combining or citing results.
 
 ## Current research status
 
@@ -23,7 +23,7 @@ Read [docs/experiment_tracks.md](docs/experiment_tracks.md) before combining or 
 - The final Alibaba result is a **counterfactual capacity proxy**, not a physical allocation or serving-quality measurement.
 - Independent workload generalization and controlled real-serving validation remain open research requirements.
 
-The final Alibaba replay reports lower capacity-time proxies for adaptive policies than for a static reference on the evaluated held-out slice. The predictive policy uses more proxy capacity than the reactive policy but has fewer above-target and above-capacity proxy steps. These results and their assumptions are reported in [docs/final_2026_research_report.md](docs/final_2026_research_report.md); they must not be restated as measured GPU savings or SLO improvements.
+The final Alibaba replay reports lower capacity-time proxies for adaptive policies than for a static reference on the evaluated held-out slice. The predictive policy uses more proxy capacity than the reactive policy but has fewer above-target and above-capacity proxy steps. These results and their assumptions are reported in [the research report](docs/final_2026_research_report.md); they must not be restated as measured GPU savings or SLO improvements.
 
 ## Quick start
 
@@ -36,18 +36,18 @@ python -m venv .venv
 source .venv/bin/activate
 
 # Windows PowerShell
-# .venv\Scripts\Activate.ps1
+# .venv\\Scripts\\Activate.ps1
 
 python -m pip install --upgrade pip
 python -m pip install -e ".[test,analysis]"
 pytest -q
 ```
 
-The `pyproject.toml` is the canonical dependency and packaging configuration. The root `requirements.txt` is retained as a compatibility install entry point.
+The `pyproject.toml` is the canonical dependency and optional-dependency configuration. The root `requirements.txt` is retained as a compatibility install entry point.
 
 ## Reproducing the final Alibaba evaluation
 
-Follow [docs/final_2026_validation_protocol.md](docs/final_2026_validation_protocol.md) for data preparation, temporal splits, forecast generation, policy replay, and expected outputs.
+Follow [the validation protocol](docs/final_2026_validation_protocol.md) for data preparation, temporal splits, forecast generation, policy replay, and expected outputs.
 
 Audit the five generated CSV files before using them:
 
@@ -57,7 +57,7 @@ python experiments/audit_final_2026_outputs.py --input-dir /path/to/kaggle/outpu
 
 The audit checks row counts, timestamp alignment, temporal partitions, and arithmetic consistency. It cannot validate counterfactual assumptions or establish physical GPU savings.
 
-For the earlier evidence-consolidation workflow, see [docs/alibaba_research_evidence.md](docs/alibaba_research_evidence.md).
+For the earlier evidence-consolidation workflow, see [the Alibaba research evidence guide](docs/alibaba_research_evidence.md).
 
 ## Repository layout
 
@@ -84,8 +84,8 @@ GPUFlux/
 
 ## Development
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for environment setup, tests, experiment hygiene, and pull-request expectations. See [docs/README.md](docs/README.md) for the documentation index.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for environment setup, tests, experiment hygiene, and pull-request expectations. See [the documentation index](docs/README.md) for the documentation index.
 
 ## License
 
-No license has been selected. Until a license is added, all rights are reserved by default; do not assume the repository is open for reuse.
+GPUFlux is released under the MIT License. See [LICENSE](LICENSE) for the full license text.
