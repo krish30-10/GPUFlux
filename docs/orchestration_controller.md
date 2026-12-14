@@ -66,3 +66,34 @@ The planner returns target placement, desired active GPU IDs, scale-up and scale
 3. Add a reconciliation loop that applies one safe action at a time and verifies actual device state.
 4. Add NVIDIA telemetry and a hardware adapter.
 5. Add vLLM serving integration and compare static, reactive, and predictive policies on identical request streams.
+
+
+## Per-model demand input adapter
+
+The next integration step now includes a small online estimator in
+`gpuflux.demand.ModelDemandForecaster`. The serving layer supplies the number
+of arrivals and current queued requests for each model at the end of each
+fixed observation window:
+
+```python
+from gpuflux.demand import ModelDemandForecaster
+
+forecaster = ModelDemandForecaster(["chat", "embed"])
+forecasts = forecaster.observe(
+    timestamp_s=120.0,
+    arrivals_by_model={"chat": 24, "embed": 8},
+    queued_by_model={"chat": 12, "embed": 0},
+)
+```
+
+The estimator applies an EWMA to observed arrival rate and adds a backlog
+drain term (queued requests divided by forecast horizon). Its output unit is
+requests/second. Consequently, each `ModelProfile.capacity_units_per_replica`
+must be calibrated as sustainable requests/second for that model on the
+target GPU class. The estimator does not derive this capacity from SM
+utilization or telemetry.
+
+The estimator is intentionally separate from the existing Alibaba telemetry
+replay: that source contains aggregate GPU telemetry and does not provide
+per-model request arrivals or queue depths. Those signals must come from the
+serving/request layer before the forecasts can represent live demand.
