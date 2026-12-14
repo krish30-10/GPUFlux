@@ -166,4 +166,6 @@ def test_pending_reservation_counts_only_incremental_memory():
     assert rows[4]["transient_memory_gib_by_gpu"] == [8, 8]
     assert rows[4]["peak_transient_memory_gib"] == 8
     assert rows[6]["reservation_fulfilled"]
-    assert rows[6]["serving_placement"] == [["chat"], ["embed"]]
+    # At fulfillment, the target placement replaces chat with embed; the
+    # old chat replica was retained only during the reservation lead time.
+    assert rows[6]["serving_placement"] == [[], ["embed"]]
