@@ -80,6 +80,7 @@ class VLLMRequestGateway:
         self._queued = {model_id: 0 for model_id in forecaster.model_ids}
         self._in_flight = {model_id: 0 for model_id in forecaster.model_ids}
         self._rejected = {model_id: 0 for model_id in forecaster.model_ids}
+        self._last_demand_collection_time_s: float | None = None
 
     def _record_arrival(self, model_id: str) -> None:
         with self._lock:
@@ -88,14 +89,22 @@ class VLLMRequestGateway:
 
     def collect_demand(self, *, timestamp_s: float | None = None):
         """Close one observation window and return online model forecasts."""
+        observed_at = self.clock() if timestamp_s is None else timestamp_s
         with self._lock:
             arrivals = dict(self._arrivals)
             queued = dict(self._queued)
+            previous_collection = self._last_demand_collection_time_s
+            self._last_demand_collection_time_s = float(observed_at)
             self._arrivals = {model_id: 0 for model_id in self.forecaster.model_ids}
+        actual_window = (
+            None if previous_collection is None
+            else float(observed_at) - previous_collection
+        )
         return self.forecaster.observe(
-            timestamp_s=self.clock() if timestamp_s is None else timestamp_s,
+            timestamp_s=observed_at,
             arrivals_by_model=arrivals,
             queued_by_model=queued,
+            observation_duration_seconds=actual_window,
         )
 
     def metrics(self) -> dict:
