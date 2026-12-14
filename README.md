@@ -4,7 +4,7 @@
 
 GPUFlux is an academic systems project exploring whether predictive, resource-aware scheduling can improve the efficiency of multi-model LLM inference under dynamic workloads while respecting latency requirements.
 
-> **Project status:** Research and prototype setup. Performance improvements have not yet been measured or claimed.
+> **Project status:** Research prototype. The final trace-driven evaluation reports counterfactual capacity proxies on Alibaba MaaS 2026 telemetry. Physical GPU savings, request throughput, latency, and SLO improvements have not been measured.
 
 ## Motivation
 
@@ -91,23 +91,38 @@ GPUFlux/
 
 ## Current status
 
-- [x] Repository initialized and research plan documented
-- [x] Inspect the Alibaba MAAS trace schema and selected application metrics
-- [x] Build initial trace-based KV-cache allocation experiments
-- [x] Implement reusable discrete-event simulator core
-- [x] Implement warm-replica and online threshold scale-up runners
-- [x] Add initial simulator unit and end-to-end tests
-- [ ] Validate the extracted package by rerunning tests and notebook comparisons
-- [ ] Integrate demand forecasting into GPU replica scheduling
-- [ ] Evaluate predictive scheduling against static and reactive baselines
-- [ ] Add trace adapters and broader workload scenarios
-- [ ] Conduct limited real-serving validation, if feasible
+- [x] Inspect and prepare the Alibaba MaaS 2026 trace and selected application metrics
+- [x] Build reusable discrete-event simulation and placement/migration research components
+- [x] Implement forecasting with explicit issue/target timestamps
+- [x] Implement chronological validation and validation-only forecast-margin calibration
+- [x] Compare static, reactive, and predictive capacity policies on a common 47-hour held-out window for three GPU types
+- [x] Add final CSV output audit and consolidated architecture/research documentation
+- [ ] Run the row-level output audit against the five generated Kaggle CSV files and archive its PASS report
+- [ ] If making physical-savings or serving-quality claims, run a controlled serving deployment with hardware and request-level instrumentation
 
-The reusable simulator extraction is currently on the
-`implementation/simulator-core` branch. The original Kaggle notebook and
-uploaded experiment artifacts remain in `handoff/` as the experiment record.
-The current scale-up runner is reactive and threshold-based; forecasting is
-not yet integrated into that decision.
+The final Alibaba MaaS 2026 experiment is documented in
+[`docs/final_2026_research_report.md`](docs/final_2026_research_report.md),
+with the validated prototype path in
+[`docs/consolidated_architecture.md`](docs/consolidated_architecture.md).
+The final policy replay is an aggregate telemetry capacity proxy. It does not
+execute the separate multi-model placement/migration modules and does not
+measure physical GPU savings, request latency, throughput, queueing, or SLOs.
+
+The final experiment compares a static reference, a previous-observation
+reactive policy, and a one-hour-ahead forecast-driven policy. On the reported
+held-out slice, the reactive and predictive policies reduced the capacity-time
+proxy by 77.33% and 69.01% versus the static reference, respectively. The
+predictive policy used more proxy capacity than reactive scheduling but had
+fewer above-target and above-physical-capacity proxy steps. These are
+counterfactual proxy results, not production performance claims.
+
+The current final-validation branch is
+`research/final-2026-validation`. Reproduce the benchmark using
+`docs/final_2026_validation_protocol.md`, then audit its five CSV outputs:
+
+```bash
+python experiments/audit_final_2026_outputs.py --input-dir /path/to/kaggle/outputs
+```
 
 ## Scope note
 
