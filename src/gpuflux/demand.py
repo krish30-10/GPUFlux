@@ -82,6 +82,7 @@ class ModelDemandForecaster:
         timestamp_s: float,
         arrivals_by_model: Mapping[str, int],
         queued_by_model: Mapping[str, int],
+        observation_duration_seconds: float | None = None,
     ) -> tuple[ModelDemandForecast, ...]:
         if not isfinite(timestamp_s) or timestamp_s < 0:
             raise ValueError("timestamp_s must be nonnegative and finite")
@@ -92,6 +93,14 @@ class ModelDemandForecaster:
         if unknown:
             raise ValueError(f"Unknown models in observation: {sorted(unknown)}")
 
+        duration = (
+            self.config.observation_window_seconds
+            if observation_duration_seconds is None
+            else observation_duration_seconds
+        )
+        if not isfinite(duration) or duration <= 0:
+            raise ValueError("observation_duration_seconds must be positive and finite")
+
         observed_rates: dict[str, float] = {}
         for model_id in self.model_ids:
             arrivals = arrivals_by_model.get(model_id, 0)
@@ -100,7 +109,7 @@ class ModelDemandForecaster:
                 raise ValueError(f"{model_id}: arrivals must be a nonnegative integer")
             if not isinstance(queued, int) or isinstance(queued, bool) or queued < 0:
                 raise ValueError(f"{model_id}: queued count must be a nonnegative integer")
-            observed_rates[model_id] = arrivals / self.config.observation_window_seconds
+            observed_rates[model_id] = arrivals / duration
 
         elapsed = (
             None if self._last_observation_time_s is None
