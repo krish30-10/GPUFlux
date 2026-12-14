@@ -16,7 +16,7 @@ import subprocess
 import threading
 import time
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Callable, Iterator, Mapping
 from urllib.error import URLError
 from urllib.request import Request, urlopen
@@ -32,6 +32,7 @@ class VLLMModelSpec:
     port: int
     served_model_name: str | None = None
     extra_args: tuple[str, ...] = ()
+    ports_by_gpu: Mapping[int, int] | None = None
 
     def __post_init__(self) -> None:
         if not self.model_id or not self.model:
@@ -40,6 +41,21 @@ class VLLMModelSpec:
             raise ValueError("gpu_id or port is invalid")
         if any(arg in {"--model", "--port", "--served-model-name"} for arg in self.extra_args):
             raise ValueError("model, port and served-model-name are controlled by GPUFlux")
+        if self.ports_by_gpu is not None:
+            if self.gpu_id not in self.ports_by_gpu or self.ports_by_gpu[self.gpu_id] != self.port:
+                raise ValueError("ports_by_gpu must include the default gpu_id/port pair")
+            if any(gpu < 0 or not 1 <= port <= 65535 for gpu, port in self.ports_by_gpu.items()):
+                raise ValueError("ports_by_gpu contains an invalid GPU ID or port")
+
+    def port_for_gpu(self, gpu_id: int) -> int:
+        if self.ports_by_gpu is None:
+            if gpu_id != self.gpu_id:
+                raise ValueError(f"model {self.model_id} has no replica port configured for GPU {gpu_id}")
+            return self.port
+        try:
+            return int(self.ports_by_gpu[gpu_id])
+        except KeyError as exc:
+            raise ValueError(f"model {self.model_id} has no replica port configured for GPU {gpu_id}") from exc
 
 
 @dataclass
@@ -82,9 +98,9 @@ class VLLMRuntimeAdapter:
             raise ValueError("model mapping keys must match model_id")
         if any(spec.gpu_id not in gpu_memory_gib for spec in models.values()):
             raise ValueError("every model GPU must exist in gpu_memory_gib")
-        ports = [spec.port for spec in models.values()]
+        ports = [port for spec in models.values() for port in (spec.ports_by_gpu.values() if spec.ports_by_gpu is not None else [spec.port])]
         if len(ports) != len(set(ports)):
-            raise ValueError("each configured model replica must use a unique port")
+            raise ValueError("each configured model/GPU replica must use a unique host port")
         if any(memory <= 0 for memory in gpu_memory_gib.values()):
             raise ValueError("GPU memory capacities must be positive")
 
@@ -113,11 +129,7 @@ class VLLMRuntimeAdapter:
             raise ValueError(f"unknown GPU {gpu_id}")
         if model_id not in self.models:
             raise ValueError(f"unknown model {model_id}")
-        if self.models[model_id].gpu_id != gpu_id:
-            raise ValueError(
-                f"model {model_id} is configured for GPU {self.models[model_id].gpu_id}, "
-                f"not GPU {gpu_id}"
-            )
+        self.models[model_id].port_for_gpu(gpu_id)
         return gpu_id, model_id
 
     def _base_url(self, spec: VLLMModelSpec) -> str:
@@ -153,7 +165,8 @@ class VLLMRuntimeAdapter:
                 return
             if gpu_id not in self._active_gpus:
                 raise RuntimeError(f"GPU {gpu_id} is not logically active")
-            spec = self.models[model_id]
+            configured = self.models[model_id]
+            spec = replace(configured, gpu_id=gpu_id, port=configured.port_for_gpu(gpu_id))
             command = [
                 "vllm", "serve", spec.model,
                 "--host", self.host,
