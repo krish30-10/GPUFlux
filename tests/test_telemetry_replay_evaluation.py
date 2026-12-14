@@ -30,7 +30,7 @@ def test_decisions_use_issue_time_not_target_time_memory_or_sm():
     aligned, test = _frames()
     replay, summary = build_causal_telemetry_replay(aligned, test)
     first = replay.iloc[0]
-    assert first["reactive_high_pressure"] is False
+    assert not bool(first["reactive_high_pressure"])
     assert first["issue_memory_guardrail_triggered"] is True
     assert first["target_memory_guardrail_observed"] is True
     assert first["actual_target_high_pressure"] is True
