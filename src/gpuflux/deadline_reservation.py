@@ -34,12 +34,18 @@ def _deadline_target(models: Sequence[ModelSpec], desired: list[list[str]],
     """Retain compatible replicas and place additions on genuinely free GPUs."""
     counts = Counter(name for gpu in desired for name in gpu)
     target = [[] for _ in range(config.gpu_count)]
-    remaining = [config.gpu_memory_gib] * config.gpu_count
+    # Every currently resident replica remains allocated until activation,
+    # including replicas that the target will eventually remove. Only memory
+    # not occupied by the serving placement is available for make-before-break.
+    active_memory = _memory(active, by_name)
+    remaining = [
+        config.gpu_memory_gib - active_memory[i]
+        for i in range(config.gpu_count)
+    ]
     for gpu_index, old_gpu in enumerate(active):
         for name in old_gpu:
             if counts[name] > 0:
                 target[gpu_index].append(name)
-                remaining[gpu_index] -= by_name[name].memory_gib
                 counts[name] -= 1
     additions = []
     for model in models:
@@ -101,6 +107,7 @@ def simulate_deadline_reservations(
     pending_target = None
     pending_ready = None
     rows = []
+    reservation_rejections = 0
 
     def capacity(placement):
         result = {n: 0.0 for n in names}
@@ -149,6 +156,7 @@ def simulate_deadline_reservations(
             target = _deadline_target(models, desired, active, config, by_name)
             if target is None:
                 event = "reservation_rejected_memory"
+                reservation_rejections += 1
             elif target != active:
                 transient = _reservation_memory(active, target, by_name)
                 if all(v <= config.gpu_memory_gib + 1e-9 for v in transient):
@@ -163,6 +171,7 @@ def simulate_deadline_reservations(
                     event = "reservation_created"
                 else:
                     event = "reservation_rejected_memory"
+                    reservation_rejections += 1
 
         transient = [
             _memory(active, by_name)[i] + reservation_memory[i]
@@ -180,6 +189,7 @@ def simulate_deadline_reservations(
             "pending_ready_step": pending_ready,
             "event": event,
             "reservation_created": reservation_accepted,
+            "reservation_rejected": event == "reservation_rejected_memory",
             "reservation_cancelled": cancelled,
             "reservation_fulfilled": fulfilled,
             "reservation_active": pending_target is not None,
@@ -215,6 +225,7 @@ def summarize_deadline_reservations(rows: Sequence[dict]) -> dict:
         "served_fraction": served / demand if demand else 1.0,
         "service_gap_steps": sum(r["total_demand"] > 0 and r["total_served"] == 0 for r in rows),
         "reservation_created": sum(r["reservation_created"] for r in rows),
+        "reservation_rejected": sum(r.get("reservation_rejected", False) for r in rows),
         "reservation_cancelled": sum(r["reservation_cancelled"] for r in rows),
         "reservation_fulfilled": sum(r["reservation_fulfilled"] for r in rows),
         "reservation_active_steps": sum(r["reservation_active"] for r in rows),
