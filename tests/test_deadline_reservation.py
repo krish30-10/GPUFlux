@@ -134,7 +134,12 @@ def test_reservations_repeat_across_alternating_model_transitions():
 
 def test_pending_reservation_counts_only_incremental_memory():
     models = [ModelSpec("chat", 8, 4), ModelSpec("embed", 8, 4)]
+    # First fulfill a chat reservation. Then request embed while chat remains
+    # live; the new embed reservation must count only its incremental memory.
     steps = [
+        MultiModelStep({"chat": 4}),
+        MultiModelStep({"chat": 4}),
+        MultiModelStep({"chat": 4}),
         MultiModelStep({"chat": 4}),
         MultiModelStep({"chat": 4}),
         MultiModelStep({"chat": 4}),
@@ -142,6 +147,9 @@ def test_pending_reservation_counts_only_incremental_memory():
     ]
     forecasts = [
         {"chat": 4, "embed": 0},
+        {"chat": 4, "embed": 0},
+        {"chat": 4, "embed": 0},
+        {"chat": 0, "embed": 4},
         {"chat": 0, "embed": 4},
         {"chat": 0, "embed": 4},
         {"chat": 0, "embed": 4},
@@ -149,11 +157,13 @@ def test_pending_reservation_counts_only_incremental_memory():
     rows = simulate_deadline_reservations(
         models, steps, forecasts, PlacementConfig(2, 8), load_delay_steps=2
     )
-    # The old chat replica remains live while embed memory is reserved.
-    assert rows[1]["reservation_fulfilled"]
-    assert rows[2]["reservation_active"]
-    assert rows[2]["reserved_memory_gib_by_gpu"] == [0, 8]
-    assert rows[2]["transient_memory_gib_by_gpu"] == [8, 8]
-    assert rows[2]["peak_transient_memory_gib"] == 8
     assert rows[3]["reservation_fulfilled"]
-    assert rows[3]["serving_placement"] == [["chat"], ["embed"]]
+    assert rows[3]["serving_placement"] == [["chat"], []]
+    # The old chat replica remains live while embed memory is reserved.
+    assert rows[3]["reservation_created"]
+    assert rows[4]["reservation_active"]
+    assert rows[4]["reserved_memory_gib_by_gpu"] == [0, 8]
+    assert rows[4]["transient_memory_gib_by_gpu"] == [8, 8]
+    assert rows[4]["peak_transient_memory_gib"] == 8
+    assert rows[6]["reservation_fulfilled"]
+    assert rows[6]["serving_placement"] == [["chat"], ["embed"]]
