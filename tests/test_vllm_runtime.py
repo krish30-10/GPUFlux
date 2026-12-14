@@ -148,3 +148,34 @@ def test_model_can_be_loaded_as_replica_on_another_configured_gpu():
     assert runtime.wait_model_ready(1, "chat", 0.1)
     assert runtime.snapshot()[1].loaded_models == ("chat",)
     runtime.close()
+
+
+def test_runtime_uses_configured_vllm_executable_and_health_path():
+    processes = []
+    checked_urls = []
+
+    def factory(command, **kwargs):
+        process = FakeProcess(command, **kwargs)
+        processes.append(process)
+        return process
+
+    def http_get(url, timeout):
+        checked_urls.append(url)
+        return 200
+
+    runtime = VLLMRuntimeAdapter(
+        models={
+            "chat": VLLMModelSpec("chat", "org/chat-model", 0, 8100),
+        },
+        gpu_memory_gib={0: 15},
+        process_factory=factory,
+        http_get=http_get,
+        vllm_executable="/opt/vllm-env/bin/vllm",
+        health_path="/health",
+    )
+
+    runtime.load_model(0, "chat")
+    assert processes[0].command[0] == "/opt/vllm-env/bin/vllm"
+    assert runtime.wait_model_ready(0, "chat", 0.1)
+    assert checked_urls == ["http://127.0.0.1:8100/health"]
+    runtime.close()
