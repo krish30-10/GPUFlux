@@ -121,3 +121,30 @@ def test_deactivation_refuses_loaded_replica():
     with pytest.raises(RuntimeError, match="loaded"):
         runtime.deactivate_gpu(0)
     runtime.close()
+
+
+def test_model_can_be_loaded_as_replica_on_another_configured_gpu():
+    processes = []
+    def factory(command, **kwargs):
+        process = FakeProcess(command, **kwargs)
+        processes.append(process)
+        return process
+
+    runtime = VLLMRuntimeAdapter(
+        models={
+            "chat": VLLMModelSpec(
+                "chat", "org/chat-model", 0, 8100,
+                ports_by_gpu={0: 8100, 1: 8102},
+            ),
+        },
+        gpu_memory_gib={0: 24, 1: 24},
+        process_factory=factory,
+        http_get=lambda url, timeout: 200,
+    )
+    runtime.load_model(1, "chat")
+    assert processes[0].kwargs["env"]["CUDA_VISIBLE_DEVICES"] == "1"
+    assert "--port" in processes[0].command
+    assert processes[0].command[processes[0].command.index("--port") + 1] == "8102"
+    assert runtime.wait_model_ready(1, "chat", 0.1)
+    assert runtime.snapshot()[1].loaded_models == ("chat",)
+    runtime.close()
