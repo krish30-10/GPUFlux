@@ -24,7 +24,7 @@ from gpuflux.migration_placement import (
     summarize_migration_placement,
 )
 from gpuflux.migration_robustness import build_switching_workload
-from gpuflux.multi_model_placement import ModelSpec, PlacementConfig
+from gpuflux.multi_model_placement import ModelSpec, MultiModelStep, PlacementConfig
 FORECAST_SCENARIOS = {
     "perfect": 1.00,
     "underforecast_25pct": 0.75,
@@ -68,13 +68,29 @@ def evaluate(*, steps: int = 36, burst_length: int = 6,
                 steps=steps, burst_length=burst_length, delay=delay,
                 forecast_factor=factor,
             )
+            # All forecast-driven policies must receive the same issuance-time
+            # forecast for the demand expected at their actual activation step.
+            lead_workload = [
+                MultiModelStep(demand=dict(step.demand), forecast_next=dict(forecast))
+                for step, forecast in zip(workload, lead)
+            ]
             policies = []
-            for policy in ("reactive", "predictive"):
-                rows = simulate_migration_placement(
-                    models, workload, config, policy=policy,
-                    load_delay_steps=delay,
-                )
-                policies.append((policy, rows, summarize_migration_placement(rows)))
+            reactive_rows = simulate_migration_placement(
+                models, workload, config, policy="reactive",
+                load_delay_steps=delay,
+            )
+            policies.append((
+                "reactive", reactive_rows,
+                summarize_migration_placement(reactive_rows),
+            ))
+            predictive_rows = simulate_migration_placement(
+                models, lead_workload, config, policy="predictive",
+                load_delay_steps=delay,
+            )
+            policies.append((
+                "predictive_lead_aligned", predictive_rows,
+                summarize_migration_placement(predictive_rows),
+            ))
             selective = simulate_delay_aware_selective_placement(
                 models, workload, lead, config,
                 review_threshold=THRESHOLD, load_delay_steps=delay,
