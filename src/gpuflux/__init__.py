@@ -58,6 +58,8 @@ __all__ = [
     "ReplicaMigration", "DemandForecasterConfig", "ModelDemandForecaster",
     "GPUFluxReconciler", "ReconcileAction", "ReconcileResult",
     "NvmlTelemetryCollector", "NvidiaDeviceTelemetry",
+    "VLLMModelSpec", "VLLMRuntimeAdapter",
+    "VLLMRequestGateway", "PredictiveControlLoop",
     "ManagedGPUDevice", "ManagedGPUCluster",
     "RequestQueueManager", "SchedulerDecision",
     "StaticScheduler", "ReactiveScheduler", "GPUFluxScheduler",
@@ -69,3 +71,4 @@ __all__ = [
 ]
 
 from .vllm_runtime import VLLMModelSpec, VLLMRuntimeAdapter
+from .gateway import VLLMRequestGateway, PredictiveControlLoop
