@@ -13,7 +13,6 @@ from __future__ import annotations
 
 import os
 import subprocess
-import sys
 import threading
 import time
 from contextlib import contextmanager
@@ -156,8 +155,7 @@ class VLLMRuntimeAdapter:
                 raise RuntimeError(f"GPU {gpu_id} is not logically active")
             spec = self.models[model_id]
             command = [
-                sys.executable, "-m", "vllm.entrypoints.openai.api_server",
-                "--model", spec.model,
+                "vllm", "serve", spec.model,
                 "--host", self.host,
                 "--port", str(spec.port),
                 "--served-model-name", spec.served_model_name or model_id,
