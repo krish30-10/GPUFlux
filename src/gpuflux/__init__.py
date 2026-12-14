@@ -16,6 +16,8 @@ from .experiments import (
 )
 from .models import InferenceRequest
 from .demand import DemandForecasterConfig, ModelDemandForecaster
+from .reconciler import GPUFluxReconciler, ReconcileAction, ReconcileResult
+from .nvml import NvmlTelemetryCollector, NvidiaDeviceTelemetry
 from .orchestration import (
     GPUFluxOrchestrator,
     GPUState,
@@ -54,6 +56,8 @@ __all__ = [
     "GPUFluxOrchestrator", "GPUState", "ModelProfile",
     "ModelDemandForecast", "OrchestrationConfig", "OrchestrationPlan",
     "ReplicaMigration", "DemandForecasterConfig", "ModelDemandForecaster",
+    "GPUFluxReconciler", "ReconcileAction", "ReconcileResult",
+    "NvmlTelemetryCollector", "NvidiaDeviceTelemetry",
     "ManagedGPUDevice", "ManagedGPUCluster",
     "RequestQueueManager", "SchedulerDecision",
     "StaticScheduler", "ReactiveScheduler", "GPUFluxScheduler",
