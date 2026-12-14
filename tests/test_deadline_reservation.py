@@ -37,8 +37,8 @@ def test_changed_forecast_cancels_reservation_and_releases_memory():
     forecasts = [
         {"chat": 0, "embed": 4},
         {"chat": 4, "embed": 0},
-        {"chat": 4, "embed": 0},
-        {"chat": 4, "embed": 0},
+        {"chat": 0, "embed": 0},
+        {"chat": 0, "embed": 0},
     ]
     rows = simulate_deadline_reservations(
         models, steps, forecasts, PlacementConfig(2, 8), load_delay_steps=2
