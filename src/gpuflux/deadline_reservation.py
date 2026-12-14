@@ -146,7 +146,15 @@ def simulate_deadline_reservations(
         shortfall = {n: actual[n] - served[n] for n in names}
 
         if pending_target is not None:
-            reservation_memory = _reservation_memory(active, pending_target, by_name)
+            # _reservation_memory returns active + additions; the row-level
+            # reservation field must contain additions only because active
+            # memory is added separately in the transient-capacity guard.
+            occupied = _memory(active, by_name)
+            total_reserved_state = _reservation_memory(active, pending_target, by_name)
+            reservation_memory = [
+                total_reserved_state[i] - occupied[i]
+                for i in range(config.gpu_count)
+            ]
 
         requested = None
         reservation_accepted = False
