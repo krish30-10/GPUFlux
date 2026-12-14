@@ -103,3 +103,29 @@ def test_invalid_forecast_length_and_negative_delay_are_rejected():
         simulate_deadline_reservations(
             models, steps, [{"chat": 1}], PlacementConfig(1, 8), load_delay_steps=-1
         )
+
+
+def test_reservations_repeat_across_alternating_model_transitions():
+    models = [ModelSpec("chat", 8, 4), ModelSpec("embed", 8, 4)]
+    active = ["chat", "chat", "embed", "embed", "chat", "chat"]
+    steps = [
+        MultiModelStep({"chat": 4} if name == "chat" else {"embed": 4})
+        for name in active
+    ]
+    forecasts = [
+        ({"chat": 4} if active[min(i + 1, len(active) - 1)] == "chat"
+         else {"embed": 4})
+        for i in range(len(active))
+    ]
+    rows = simulate_deadline_reservations(
+        models, steps, forecasts, PlacementConfig(2, 8), load_delay_steps=0
+    )
+    summary = summarize_deadline_reservations(rows)
+    assert summary["reservation_created"] == 3
+    assert summary["reservation_fulfilled"] == 3
+    assert summary["reservation_rejected"] == 0
+    assert summary["served_fraction"] == pytest.approx(1.0)
+    assert rows[2]["reservation_created"]
+    assert rows[2]["reserved_memory_gib_by_gpu"] == [0, 8]
+    assert rows[4]["reservation_created"]
+    assert rows[4]["reserved_memory_gib_by_gpu"] == [8, 0]
