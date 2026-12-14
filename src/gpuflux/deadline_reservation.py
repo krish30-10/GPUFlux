@@ -28,6 +28,33 @@ def _added_replicas(active: list[list[str]], target: list[list[str]]) -> list[li
     return additions
 
 
+def _deadline_target(models: Sequence[ModelSpec], desired: list[list[str]],
+                     active: list[list[str]], config: PlacementConfig,
+                     by_name: Mapping[str, ModelSpec]) -> list[list[str]] | None:
+    """Retain compatible replicas and place additions on genuinely free GPUs."""
+    counts = Counter(name for gpu in desired for name in gpu)
+    target = [[] for _ in range(config.gpu_count)]
+    remaining = [config.gpu_memory_gib] * config.gpu_count
+    for gpu_index, old_gpu in enumerate(active):
+        for name in old_gpu:
+            if counts[name] > 0:
+                target[gpu_index].append(name)
+                remaining[gpu_index] -= by_name[name].memory_gib
+                counts[name] -= 1
+    additions = []
+    for model in models:
+        additions.extend([model.name] * counts[model.name])
+    for name in additions:
+        candidates = [i for i, free in enumerate(remaining)
+                      if free + 1e-9 >= by_name[name].memory_gib]
+        if not candidates:
+            return None
+        gpu_index = min(candidates, key=lambda i: (remaining[i] - by_name[name].memory_gib, i))
+        target[gpu_index].append(name)
+        remaining[gpu_index] -= by_name[name].memory_gib
+    return target
+
+
 def _reservation_memory(active: list[list[str]], target: list[list[str]],
                         by_name: Mapping[str, ModelSpec]) -> list[float]:
     old = _memory(active, by_name)
@@ -96,8 +123,9 @@ def simulate_deadline_reservations(
 
         # Refresh an outstanding reservation with the newly issued forecast.
         if pending_target is not None:
-            refreshed = _pack(models, deadline_forecasts[index], config)
-            if refreshed != pending_target:
+            desired = _pack(models, deadline_forecasts[index], config)
+            refreshed = _deadline_target(models, desired, active, config, by_name)
+            if refreshed is None or refreshed != pending_target:
                 pending_target = None
                 pending_ready = None
                 cancelled = True
@@ -115,8 +143,11 @@ def simulate_deadline_reservations(
         requested = None
         reservation_accepted = False
         if pending_target is None:
-            target = _pack(models, deadline_forecasts[index], config)
-            if target != active:
+            desired = _pack(models, deadline_forecasts[index], config)
+            target = _deadline_target(models, desired, active, config, by_name)
+            if target is None:
+                event = "reservation_rejected_memory"
+            elif target != active:
                 transient = _reservation_memory(active, target, by_name)
                 if all(v <= config.gpu_memory_gib + 1e-9 for v in transient):
                     pending_target = target
