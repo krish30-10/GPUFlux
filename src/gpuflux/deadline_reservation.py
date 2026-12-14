@@ -112,6 +112,7 @@ def simulate_deadline_reservations(
     for index, step in enumerate(steps):
         event = "none"
         cancelled = False
+        fulfilled = False
         reservation_memory = [0.0] * config.gpu_count
 
         # A reservation that reaches its deadline becomes the active placement.
@@ -120,6 +121,7 @@ def simulate_deadline_reservations(
             pending_target = None
             pending_ready = None
             event = "reservation_fulfilled"
+            fulfilled = True
 
         # Refresh an outstanding reservation with the newly issued forecast.
         if pending_target is not None:
@@ -179,7 +181,7 @@ def simulate_deadline_reservations(
             "event": event,
             "reservation_created": reservation_accepted,
             "reservation_cancelled": cancelled,
-            "reservation_fulfilled": event == "reservation_fulfilled",
+            "reservation_fulfilled": fulfilled,
             "reservation_active": pending_target is not None,
             "reserved_memory_gib_by_gpu": reservation_memory,
             "transient_memory_gib_by_gpu": transient,
