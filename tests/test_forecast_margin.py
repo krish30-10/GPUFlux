@@ -19,7 +19,10 @@ def test_threshold_workload_makes_underforecast_cross_replica_boundary():
     )
     assert len(raw) == 2
     assert raw[0]["total_served"] < raw[1]["total_served"]
-    assert under[0].forecast_next["embed"] == pytest.approx(3.75)
+    # Step 0 forecasts the continuation of the chat burst; step 2 forecasts
+    # the transition into the embed burst at the next time step.
+    assert under[0].forecast_next["chat"] == pytest.approx(3.75)
+    assert under[2].forecast_next["embed"] == pytest.approx(3.75)
 
 
 def test_margin_transforms_forecasts_not_observed_demand():
