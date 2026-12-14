@@ -352,3 +352,23 @@ sequence-length, and latency target.
 - CI tests use fake runtime processes and a fake upstream HTTP connection.
   They validate routing, streaming lifecycle, demand accounting, and dry-run
   planning—not real GPU performance or physical savings.
+
+
+### Multi-replica routing
+
+For horizontal scaling, configure a unique port for every model/GPU pair:
+
+```python
+VLLMModelSpec(
+    model_id="chat",
+    model="Qwen/Qwen2.5-3B-Instruct",
+    gpu_id=0,
+    port=8100,
+    ports_by_gpu={0: 8100, 1: 8102, 2: 8104},
+)
+```
+
+The reconciler can then load the same model on another configured GPU. The
+gateway selects among ready replicas using the lowest current active-request
+count, and each request is pinned to that replica for its complete streamed
+response. This is a simple least-in-flight policy, not a latency-aware router.
