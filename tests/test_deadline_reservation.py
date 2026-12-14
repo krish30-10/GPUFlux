@@ -130,3 +130,24 @@ def test_reservations_repeat_across_alternating_model_transitions():
     assert rows[2]["reserved_memory_gib_by_gpu"] == [0, 8]
     assert rows[4]["reservation_created"]
     assert rows[4]["reserved_memory_gib_by_gpu"] == [8, 0]
+
+
+def test_pending_reservation_counts_only_incremental_memory():
+    models = [ModelSpec("chat", 8, 4), ModelSpec("embed", 8, 4)]
+    steps = [
+        MultiModelStep({"chat": 4}),
+        MultiModelStep({"chat": 4}),
+        MultiModelStep({"chat": 4}),
+        MultiModelStep({"embed": 4}),
+    ]
+    forecasts = [{"chat": 0, "embed": 4}] * len(steps)
+    rows = simulate_deadline_reservations(
+        models, steps, forecasts, PlacementConfig(2, 8), load_delay_steps=2
+    )
+    # The old chat replica remains live while embed memory is reserved.
+    assert rows[1]["reservation_active"]
+    assert rows[1]["reserved_memory_gib_by_gpu"] == [0, 8]
+    assert rows[1]["transient_memory_gib_by_gpu"] == [8, 8]
+    assert rows[1]["peak_transient_memory_gib"] == 8
+    assert rows[3]["reservation_fulfilled"]
+    assert rows[3]["serving_placement"] == [["chat"], ["embed"]]
