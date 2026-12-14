@@ -89,11 +89,17 @@ class VLLMRuntimeAdapter:
         process_factory: Callable = subprocess.Popen,
         http_get: Callable | None = None,
         terminate_timeout_s: float = 30.0,
+        vllm_executable: str = "vllm",
+        health_path: str = "/health",
     ) -> None:
         if not models or not gpu_memory_gib:
             raise ValueError("models and GPU inventory are required")
         if startup_timeout_s <= 0 or terminate_timeout_s <= 0:
             raise ValueError("timeouts must be positive")
+        if not vllm_executable:
+            raise ValueError("vllm_executable is required")
+        if not health_path.startswith("/") or "?" in health_path:
+            raise ValueError("health_path must be an absolute URL path")
         if any(key != spec.model_id for key, spec in models.items()):
             raise ValueError("model mapping keys must match model_id")
         if any(spec.gpu_id not in gpu_memory_gib for spec in models.values()):
@@ -110,6 +116,8 @@ class VLLMRuntimeAdapter:
         self.api_key = api_key
         self.startup_timeout_s = float(startup_timeout_s)
         self.terminate_timeout_s = float(terminate_timeout_s)
+        self.vllm_executable = vllm_executable
+        self.health_path = health_path
         self._process_factory = process_factory
         self._http_get = http_get or self._default_http_get
         self._replicas: dict[tuple[int, str], _Replica] = {}
@@ -168,7 +176,7 @@ class VLLMRuntimeAdapter:
             configured = self.models[model_id]
             spec = replace(configured, gpu_id=gpu_id, port=configured.port_for_gpu(gpu_id))
             command = [
-                "vllm", "serve", spec.model,
+                self.vllm_executable, "serve", spec.model,
                 "--host", self.host,
                 "--port", str(spec.port),
                 "--served-model-name", spec.served_model_name or model_id,
@@ -195,7 +203,7 @@ class VLLMRuntimeAdapter:
             replica = self._replicas.get(key)
             if replica is None:
                 return False
-        url = self._base_url(replica.spec) + "/health_generate"
+        url = self._base_url(replica.spec) + self.health_path
         while time.monotonic() < deadline:
             if replica.process.poll() is not None:
                 return False
