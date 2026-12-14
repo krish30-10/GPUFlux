@@ -140,14 +140,20 @@ def test_pending_reservation_counts_only_incremental_memory():
         MultiModelStep({"chat": 4}),
         MultiModelStep({"embed": 4}),
     ]
-    forecasts = [{"chat": 0, "embed": 4}] * len(steps)
+    forecasts = [
+        {"chat": 4, "embed": 0},
+        {"chat": 0, "embed": 4},
+        {"chat": 0, "embed": 4},
+        {"chat": 0, "embed": 4},
+    ]
     rows = simulate_deadline_reservations(
         models, steps, forecasts, PlacementConfig(2, 8), load_delay_steps=2
     )
     # The old chat replica remains live while embed memory is reserved.
-    assert rows[1]["reservation_active"]
-    assert rows[1]["reserved_memory_gib_by_gpu"] == [0, 8]
-    assert rows[1]["transient_memory_gib_by_gpu"] == [8, 8]
-    assert rows[1]["peak_transient_memory_gib"] == 8
+    assert rows[1]["reservation_fulfilled"]
+    assert rows[2]["reservation_active"]
+    assert rows[2]["reserved_memory_gib_by_gpu"] == [0, 8]
+    assert rows[2]["transient_memory_gib_by_gpu"] == [8, 8]
+    assert rows[2]["peak_transient_memory_gib"] == 8
     assert rows[3]["reservation_fulfilled"]
     assert rows[3]["serving_placement"] == [["chat"], ["embed"]]
