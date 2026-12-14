@@ -2,8 +2,8 @@
 
 import pytest
 
-from src.gpuflux.config import DEFAULT_WORKLOADS, SimulationConfig
-from src.gpuflux.experiments import (
+from gpuflux.config import DEFAULT_WORKLOADS, SimulationConfig
+from gpuflux.experiments import (
     DEFAULT_EXPERIMENTS,
     REACTIVE_6_TO_9GPU,
     STATIC_6GPU_BASELINE,

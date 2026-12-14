@@ -2,10 +2,10 @@
 
 import pytest
 
-from src.gpuflux.config import DEFAULT_WORKLOADS, SimulationConfig
-from src.gpuflux.experiments import DEFAULT_EXPERIMENTS
-from src.gpuflux.models import InferenceRequest
-from src.gpuflux.runner import run_policy_comparison
+from gpuflux.config import DEFAULT_WORKLOADS, SimulationConfig
+from gpuflux.experiments import DEFAULT_EXPERIMENTS
+from gpuflux.models import InferenceRequest
+from gpuflux.runner import run_policy_comparison
 
 
 def make_shared_stream():
