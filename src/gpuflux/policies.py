@@ -70,7 +70,7 @@ class Forecast:
 def _required_gpus(sm_util_percent: float, cfg: PolicyConfig) -> int:
     # Reference-allocation compute-pressure proxy, NOT identified true demand.
     proxy_gpu_equivalents = cfg.reference_gpus * sm_util_percent / 100.0
-    desired = ceil(proxy_gpu_equivalents / cfg.target_sm_fraction)
+    desired = ceil((proxy_gpu_equivalents / cfg.target_sm_fraction) - 1e-10)
     floor = max(cfg.min_gpus, cfg.memory_floor_gpus or cfg.min_gpus)
     return min(cfg.max_gpus, max(floor, desired))
 
