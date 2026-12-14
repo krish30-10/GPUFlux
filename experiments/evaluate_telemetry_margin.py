@@ -22,6 +22,16 @@ def main():
     manifest = build_split_manifest(aligned, TemporalSplit(
         args.train_end, args.validation_end, args.test_end, args.gap_hours))
     forecasts = generate_forecasts(aligned, first_target_hour=args.first_target_hour)
+    # The expanding-history runner emits every target hour, including embargo
+    # timestamps. Keep only the predeclared calibration and held-out partitions;
+    # the provenance validator deliberately rejects embargo targets.
+    target_partitions = manifest[["gpu_type", "time_s", "partition"]].rename(
+        columns={"time_s": "target_time_s"})
+    forecasts = forecasts.merge(
+        target_partitions, on=["gpu_type", "target_time_s"],
+        how="left", validate="one_to_one")
+    forecasts = forecasts[forecasts["partition"].isin(["validation", "test"])].drop(
+        columns=["partition"])
     calibration, detail = calibrate_telemetry_margins(
         forecasts, manifest, coverage=args.coverage,
         minimum_calibration_rows=args.minimum_calibration_rows)
