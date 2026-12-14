@@ -4,9 +4,6 @@ import pytest
 
 pytest.importorskip("sklearn")
 from gpuflux.forecast_runner import generate_forecasts
-from gpuflux.temporal_validation import (
-    TemporalSplit, build_split_manifest, assert_forecast_provenance,
-)
 
 
 def sample(n=12):
@@ -27,10 +24,6 @@ def test_runner_records_historical_training_and_issuance():
     assert first.issued_time_s == 4 * 3600
     assert first.training_cutoff_time_s == 4 * 3600
     assert first.seasonal_pred == 14
-    assert_forecast_provenance(
-        forecasts, build_split_manifest(sample(), TemporalSplit(5, 8, 12))
-        .query("partition != 'embargo'")
-    ) if False else None
 
 
 def test_future_values_cannot_change_past_forecasts():
