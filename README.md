@@ -1,109 +1,91 @@
 # GPUFlux
 
-**Predictive, workload-aware orchestration for efficient multi-model LLM inference.**
+**Predictive, workload-aware resource orchestration for multi-model LLM inference.**
 
-GPUFlux is an academic systems project exploring whether predictive, resource-aware scheduling can improve the efficiency of multi-model LLM inference under dynamic workloads while respecting latency requirements.
+GPUFlux is a research prototype for studying GPU allocation, model placement, and predictive resource management under changing workloads. The repository contains several related but deliberately separate research tracks. Their data sources and evidence must not be conflated.
 
-> **Project status:** Research and prototype setup. Performance improvements have not yet been measured or claimed.
+> **Evidence status:** The completed Alibaba MaaS 2026 evaluation is a trace-driven, counterfactual capacity-policy replay. It does not measure physical GPU savings, request throughput, request latency, queueing, energy, or production SLOs. The request-driven simulator uses explicitly synthetic workloads. See [the experiment-track guide](docs/experiment_tracks.md).
 
-## Motivation
+## Research tracks
 
-LLM inference workloads change over time. Models differ in their compute and memory requirements, while demand can fluctuate across models. Static or purely reactive allocation may lead to idle capacity, resource contention, queueing delays, or unnecessary model loading and unloading.
+1. **Primary: Alibaba MaaS telemetry replay.** Forecasting and policy evaluation over aggregate, observed GPU telemetry. The final evaluation and its limitations are documented in [the research report](docs/final_2026_research_report.md).
+2. **Separate: request-driven discrete-event simulator.** Controlled experiments using synthetic arrivals and service-time assumptions. These results are not Alibaba request-level measurements.
+3. **Separate: placement, migration, and uncertainty-policy experiments.** Tested modules and protocols for memory-aware placement, migration delay, deadline reservation, calibration, and policy robustness. Each experiment has its own assumptions and evidence boundary.
+4. **Kaggle GenTD26 GPU-P95 experiments.** A separate 284-observation forecasting/scheduling line was explored outside this repository. Its executable source notebook/scripts, input provenance, and complete output bundle are not present on this branch yet; its results are therefore not part of the reproducible GitHub benchmark.
 
-GPUFlux will investigate a practical orchestration approach that uses workload observations and demand estimates to inform model placement and scheduling decisions.
+Read [docs/experiment_tracks.md](docs/experiment_tracks.md) before combining or citing results.
 
-## Research question
+## Current research status
 
-**Can predictive, resource-aware scheduling improve the efficiency of multi-model LLM inference under dynamic workloads while maintaining latency requirements?**
+- Alibaba MaaS 2026 telemetry ingestion, forecasting, chronological validation, and aggregate capacity-policy replay are implemented and documented.
+- A row-level output audit is available at `experiments/audit_final_2026_outputs.py`.
+- The discrete-event simulator and multiple placement/migration policy modules are implemented with unit tests.
+- The final Alibaba result is a **counterfactual capacity proxy**, not a physical allocation or serving-quality measurement.
+- Independent workload generalization and controlled real-serving validation remain open research requirements.
 
-## Planned approach
+The final Alibaba replay reports lower capacity-time proxies for adaptive policies than for a static reference on the evaluated held-out slice. The predictive policy uses more proxy capacity than the reactive policy but has fewer above-target and above-capacity proxy steps. These results and their assumptions are reported in [docs/final_2026_research_report.md](docs/final_2026_research_report.md); they must not be restated as measured GPU savings or SLO improvements.
 
-1. **Workload analysis** — inspect public inference-cluster traces and identify usable workload and resource signals.
-2. **Workload simulation** — build a configurable simulator for model demand, GPU capacity, queues, and scheduling policies.
-3. **Baselines** — implement static and reactive scheduling policies.
-4. **Predictive scheduling** — use workload forecasts to inform resource allocation and model placement.
-5. **Evaluation** — compare policies using throughput, tail latency, resource utilisation, queueing, model-loading overhead, and SLO violations.
-6. **Limited serving validation** — where hardware access permits, validate selected assumptions with a small real inference deployment.
+## Quick start
 
-The simulator will distinguish trace-derived observations from synthetic request arrivals or queue behaviour. Synthetic inputs will be labelled as such rather than presented as measurements from the source cluster.
+Python 3.10 or newer is required.
 
-## Initial architecture
+```bash
+python -m venv .venv
 
-- **Trace and workload layer:** public traces plus explicitly labelled synthetic workload generation.
-- **Monitoring and profiling:** workload intensity, model requirements, resource availability, and observed execution metrics.
-- **Prediction layer:** short-horizon demand estimation.
-- **Scheduling layer:** resource-aware model placement and request scheduling, evaluated against baselines.
-- **Execution layer:** simulator first; optional limited real serving integration later.
-- **Evaluation layer:** reproducible experiments and comparative metrics.
+# macOS / Linux
+source .venv/bin/activate
 
-## Dataset and foundational reading
+# Windows PowerShell
+# .venv\Scripts\Activate.ps1
 
-The initial measurement-study reference is:
+python -m pip install --upgrade pip
+python -m pip install -e ".[test,analysis]"
+pytest -q
+```
 
-- *Model-as-a-Service in the Wild: Characterizing Production LLM Inference Clusters at Scale*, ACM SIGOPS ATC 2026.
-- Paper: https://doi.org/10.1145/3828523.3857044
-- Dataset repository: https://github.com/alibaba/clusterdata/tree/master/cluster-trace-v2026-maas
-- Dataset download guide: https://github.com/alibaba/clusterdata/blob/master/cluster-trace-v2026-maas/docs/data_download.md
+The `pyproject.toml` is the canonical dependency and packaging configuration. The root `requirements.txt` is retained as a compatibility install entry point.
 
-The trace schema, data availability, and limitations will be verified during dataset exploration before the implementation depends on particular fields. Large raw data files will not be committed to this repository.
+## Reproducing the final Alibaba evaluation
 
-## Planned evaluation metrics
+Follow [docs/final_2026_validation_protocol.md](docs/final_2026_validation_protocol.md) for data preparation, temporal splits, forecast generation, policy replay, and expected outputs.
 
-- Throughput
-- Median and P95 request latency
-- Queue waiting time
-- GPU compute and memory utilisation (where available)
-- SLO violation rate
-- Model loading and unloading overhead
-- Estimated resource cost, with assumptions documented
+Audit the five generated CSV files before using them:
 
-These are evaluation targets, not achieved results. Improvements in one metric may involve trade-offs in another.
+```bash
+python experiments/audit_final_2026_outputs.py --input-dir /path/to/kaggle/outputs
+```
+
+The audit checks row counts, timestamp alignment, temporal partitions, and arithmetic consistency. It cannot validate counterfactual assumptions or establish physical GPU savings.
+
+For the earlier evidence-consolidation workflow, see [docs/alibaba_research_evidence.md](docs/alibaba_research_evidence.md).
 
 ## Repository layout
 
 ```text
 GPUFlux/
-├── docs/              # Problem definition, research plan, and design notes
-├── notebooks/         # Trace exploration and experiment notebooks
-├── data/
-│   ├── raw/           # Local only; excluded from Git
-│   └── processed/     # Reproducible derived data, subject to data terms
-├── src/
-│   ├── workload/      # Trace ingestion and workload generation
-│   ├── simulator/     # GPU and inference workload simulation
-│   ├── prediction/    # Demand forecasting
-│   ├── scheduler/     # Baselines and proposed scheduling policy
-│   ├── orchestration/ # Execution and serving integration
-│   └── evaluation/    # Metrics and experiment runners
-├── tests/
-├── configs/
-├── experiments/
-└── requirements.txt
+├── .github/workflows/       # Continuous integration
+├── docs/                    # Research protocols, evidence, architecture
+├── experiments/             # Reproducible experiment and audit entry points
+├── handoff/                 # Historical notebook/results archive
+├── src/gpuflux/              # Reusable simulator, telemetry, and policy modules
+├── tests/                    # Unit and evaluation tests
+├── pyproject.toml            # Canonical package/build/dependency configuration
+├── requirements.txt          # Compatibility installer
+└── README.md
 ```
 
-## Development principles
+## Data and artifact policy
 
-- Establish baselines before claiming an improvement.
-- Keep trace-derived data separate from synthetic workload assumptions.
-- Make experiments reproducible through versioned configurations and recorded seeds.
-- Start with a simulator; add real serving infrastructure only when it answers a research question.
-- Avoid committing large datasets, model weights, credentials, or generated artifacts.
+- Do not commit raw Alibaba trace files, credentials, model weights, or local environment files.
+- Keep generated experiment outputs outside the source tree unless a small, explicitly versioned artifact is necessary to reproduce a documented claim.
+- Record source-data provenance, code commit, configuration, random seed, temporal split, and output hashes for every reported experiment.
+- Keep observed measurements, derived features, synthetic inputs, and counterfactual outputs explicitly labelled.
+- Historical files in `handoff/` are preserved as an archive; they are not automatically the canonical final evaluation.
 
-## Current status
+## Development
 
-- [x] Repository initialized
-- [ ] Read and summarise the base paper
-- [ ] Verify dataset documentation and schema
-- [ ] Explore a small dataset sample
-- [ ] Define simulator assumptions and workload model
-- [ ] Implement static and reactive baselines
-- [ ] Implement and evaluate predictive scheduling
-- [ ] Conduct limited real-serving validation, if feasible
-
-## Scope note
-
-GPUFlux is not intended to reproduce a production GPU cluster or build a complete commercial model-serving platform. The initial goal is a research-backed, experimentally evaluated prototype with a clear distinction between simulation and real deployment.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for environment setup, tests, experiment hygiene, and pull-request expectations. See [docs/README.md](docs/README.md) for the documentation index.
 
 ## License
 
-No license has been selected yet. Until one is added, all rights are reserved by default; do not assume the repository is open for reuse.
+No license has been selected. Until a license is added, all rights are reserved by default; do not assume the repository is open for reuse.

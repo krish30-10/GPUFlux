@@ -1,42 +1,21 @@
+# Historical GPUFlux experiment handoff
 
-# GPUFlux — Evaluation Results
+This directory preserves an earlier Kaggle notebook and its associated evaluation outputs as a historical experiment record. It is intentionally kept separate from the final Alibaba MaaS 2026 telemetry-policy replay and from the reusable simulator source.
 
-This package contains the current GPUFlux experimental evaluation outputs.
+## Contents
 
-## Policy evaluation
-- final_baseline_comparison.csv:
-  Comparison of Static 100%, Fixed 10%, and GPUFlux policies.
-- final_gpu_flux_policies.csv:
-  Final selected policy metrics for App42c7, Decode, and Prefill.
+- Policy, forecasting, spike-detection, and burst-sensitivity CSV summaries.
+- Saved configuration and allocation/validation arrays.
+- Figures exported as PNG/PDF.
+- The original notebook `gpuflex2 (1).ipynb`.
 
-## Forecasting and event detection
-- forecasting_results.csv:
-  Forecasting baseline results.
-- spike_detection_results.csv:
-  App42c7 spike-detection comparison.
+## Provenance and interpretation
 
-## Robustness experiments
-- burst_common_window_results.csv:
-  30% burst experiments using a common set of start positions.
-- burst_boundary_inclusive_results.csv:
-  30% burst experiments using every valid start position.
+These artifacts document an earlier simulated KV-cache pool allocation policy using Alibaba-derived context and synthetic burst stress scenarios. They are not the canonical final 2026 telemetry-policy outputs.
 
-The burst-reserve experiments are sensitivity tests. They do not
-replace the frozen final policy comparison.
-
-## Reproducibility files
-- gpuflux_config.json:
-  Recorded experimental configuration.
-- gpuflux_final_allocations.npz:
-  Saved 96-hour final allocation sequences.
-- gpuflux_validation_data.npz:
-  Corresponding observed validation demand sequences.
-
-## Important limitations
-- Results are based on the Alibaba production trace and a simulated
-  KV-cache pool allocation policy.
 - Pool percentages are not measurements of physical GPU-memory savings.
-- Synthetic burst scenarios are stress tests, not observed production
-  demand events.
-- The package records experimental outputs; it does not by itself
-  constitute an independent rerun of the full experiment.
+- Synthetic burst scenarios are stress tests, not observed production demand events.
+- The bundle does not independently reproduce the full experiment without its original source inputs and environment.
+- Do not merge these results with request-driven simulator results or the final aggregate capacity-policy replay.
+
+The bundle is retained for provenance and historical comparison. New reproducible experiments should place reusable code in `src/gpuflux/`, runners in `experiments/`, protocols in `docs/`, and generated outputs outside the source tree unless a small artifact is necessary for a documented result.

@@ -1,78 +1,116 @@
-# GPUFlux — Initial Research Plan
+# GPUFlux — Research Plan
 
-This document records the planned investigation. It is a starting plan, not a claim that the methods or novelty have already been validated.
+This plan separates directly observed Alibaba MaaS telemetry experiments from
+request-level simulation. It is a research plan, not a claim that the proposed
+policies have already improved production performance.
 
-## Phase 1 — Understand the measurement study and dataset
+## Research question
 
-- Read the base paper and extract its research questions, measurement methodology, findings, and limitations.
-- Read the dataset download guide and inspect the actual schema.
-- Start with small metadata/metrics files and one representative trace shard.
-- Record timestamp coverage, sampling interval, missing values, units, and identifiers.
-- Determine which fields can support workload modelling and which are unavailable.
+Can workload-aware GPU orchestration make more efficient allocation decisions
+under changing resource conditions, compared with static and reactive
+baselines?
 
-**Deliverable:** paper notes, dataset schema notes, and a reproducible exploration notebook.
+The Alibaba 2026 MaaS trace is the primary real-world measurement input. Its
+available fields are resource telemetry, not individual inference requests.
+The project will not present telemetry-derived synthetic arrivals as original
+Alibaba request data.
 
-## Phase 2 — Define the workload model
+## Phase 1 — Dataset and measurement audit
 
-- Identify model-level and application-level workload signals available in the trace.
-- Separate directly observed trace fields from derived features.
-- Specify how synthetic request arrivals, queue lengths, and service-time assumptions will be generated if the trace does not contain them.
-- Define workload scenarios such as steady demand, bursts, shifts between models, and skewed popularity.
+- Read the base paper and dataset documentation.
+- Verify schema, source keys, timestamps, sampling cadence, units, missingness,
+  GPU allocation semantics, and dataset terms.
+- Preserve original observations and distinguish raw fields from derived
+  aggregates.
+- Validate the dominant GPU type selection and temporal representativeness.
 
-**Deliverable:** documented workload assumptions and scenario configurations.
+**Deliverable:** reproducible Kaggle data audit and documented schema.
 
-## Phase 3 — Build the simulator and baselines
+## Phase 2 — Real telemetry ingestion and replay
 
-- Model a finite GPU resource pool and per-model resource requirements.
-- Model request queues and service behaviour with explicit assumptions.
-- Implement a static allocation baseline.
-- Implement a reactive baseline that responds to current load or queue pressure.
-- Validate simulator behaviour with small deterministic tests.
+- Load the original Alibaba MaaS telemetry in Kaggle.
+- Build chronological five-minute profiles without interpolation or invented
+  observations.
+- Preserve active GPU population, allocation counts, SM utilisation,
+  GPU-memory utilisation, CPU usage, and host-memory usage.
+- Validate replay order, cadence, missing values, and coverage.
+- Export derived profile data and diagnostics, not the large raw dataset, to
+  GitHub.
 
-**Deliverable:** simulator, baseline policies, tests, and repeatable experiment runner.
+**Deliverable:** tested telemetry replay module and reproducible notebook.
 
-## Phase 4 — Predictive scheduling
+## Phase 3 — Define a defensible telemetry control problem
 
-- Establish simple forecasting baselines first (for example, moving average or exponential smoothing).
-- Evaluate forecast error and prediction horizon sensitivity.
-- Use forecasts to inform placement or allocation decisions.
-- Define how the policy handles forecast uncertainty, resource constraints, and latency targets.
-- Avoid adding reinforcement learning unless simpler methods establish a clear need.
+Before policy comparisons, specify:
 
-**Deliverable:** predictive policy and ablation experiments.
+- the resource-pressure signal observable at each decision time;
+- how SM and GPU-memory pressure jointly constrain capacity;
+- allocation units and feasible minimum/maximum capacity;
+- scale-up/down delays, cooldowns, and decision intervals;
+- the cost of excess capacity versus under-provisioning;
+- how policies are prevented from using future observations;
+- which outputs are observed facts and which are counterfactual estimates.
+
+The Alibaba trace records utilisation under the allocation that actually
+existed. It does not identify what would have happened under a different
+allocation. Any policy evaluation using replay is therefore a
+replay-based counterfactual simulation with explicit assumptions and
+sensitivity analysis.
+
+**Deliverable:** formal policy/evaluation specification reviewed before
+implementation.
+
+## Phase 4 — Telemetry-driven policy baselines
+
+- Establish a static allocation baseline.
+- Implement a reactive policy using only currently available telemetry.
+- Implement a predictive policy using past observations and a defined forecast
+  horizon.
+- Ensure identical trace windows and information constraints across policies.
+- Add unit tests for decisions, capacity bounds, cooldowns, and no-future-data
+  leakage.
+
+**Deliverable:** static, reactive, and predictive telemetry policies.
 
 ## Phase 5 — Comparative evaluation
 
-Run each policy on the same workload scenarios, resource capacities, and random seeds.
+Report telemetry-supported measures such as:
+- allocated GPU capacity over time and GPU-capacity-time;
+- observed versus policy-selected capacity;
+- SM and memory pressure exposure;
+- time spent above declared pressure thresholds;
+- scale-up/down events and response delay;
+- over-allocation and under-provisioning proxies;
+- sensitivity to thresholds, target utilisation, delays, and forecast horizon.
 
-Report:
-- Throughput
-- Median and P95 latency
-- Queue waiting time
-- Resource utilisation
-- SLO violation rate
-- Model transition/loading overhead
-- Estimated cost, if assumptions can be defended
+Do not report actual request latency, throughput, queue waiting time, or
+request-level SLO violations from this dataset. Those fields are unavailable.
 
-Include confidence intervals or repeated runs where appropriate. Report regressions and trade-offs, not only favourable cases.
+**Deliverable:** reproducible experiments, plots, uncertainty/sensitivity
+analysis, and limitations.
 
-**Deliverable:** experiment results, plots, and a reproducibility guide.
+## Separate request-driven simulator track
 
-## Phase 6 — Limited serving validation
+The existing discrete-event simulator remains useful for controlled
+request-level experiments with explicitly synthetic arrivals and service-time
+assumptions. Those results can help validate scheduler mechanics and explore
+latency trade-offs, but they must be reported separately from Alibaba
+telemetry replay and must not be described as Alibaba production outcomes.
 
-If suitable GPU hardware and time are available:
-- Select a small model and a small number of workloads.
-- Validate a limited subset of the simulator's assumptions.
-- Record hardware, software versions, model configuration, and serving engine.
-- Compare observed behaviour with simulation without generalising beyond the tested setup.
+## Phase 6 — Limited serving validation (optional)
 
-**Deliverable:** a bounded deployment-validation report.
+If suitable GPU hardware and request-level instrumentation are available,
+validate a bounded subset of the orchestration assumptions using a real
+inference deployment. Record hardware, software versions, model configuration,
+and serving engine. Do not generalise beyond the tested setup.
 
 ## Research integrity checklist
 
-- [ ] Trace observations and synthetic inputs are labelled separately.
-- [ ] Dataset terms and attribution requirements are checked.
-- [ ] Baselines are implemented before performance claims.
-- [ ] Experiments use documented configurations and seeds.
-- [ ] Results include trade-offs and negative findings.
+- [ ] Original trace observations are preserved and provenance is recorded.
+- [ ] Trace-derived features are distinguishable from raw source fields.
+- [ ] No request-level data is fabricated or implied.
+- [ ] Policies use only information available at their decision time.
+- [ ] Counterfactual assumptions and sensitivity analyses are explicit.
+- [ ] Static and reactive baselines are established before predictive claims.
+- [ ] Results include negative findings and trade-offs.
 - [ ] No numerical improvement is claimed before measurement.
