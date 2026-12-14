@@ -1,0 +1,36 @@
+name: Feature request
+description: Propose a research or engineering improvement.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or research question
+      description: What limitation or question should this address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+    validations:
+      required: true
+  - type: dropdown
+    id: track
+    attributes:
+      label: Research track
+      options:
+        - Alibaba aggregate telemetry replay
+        - Synthetic request-driven simulator
+        - Kaggle GenTD26 GPU-P95
+        - Repository/tooling
+    validations:
+      required: true
+  - type: textarea
+    id: validation
+    attributes:
+      label: Validation and evidence needed
+      description: What tests, data, or experiment would demonstrate success?
+    validations:
+      required: true
