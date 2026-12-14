@@ -30,7 +30,7 @@ def test_predictive_uses_only_forecasts_available_before_decision():
     forecasts = [
         Forecast(target_time_s=o.time_s,
                  issued_time_s=obs[i - 1].time_s,
-                 sm_util_percent=o.sm_util_percent)
+                 sm_util_percent=(90 if i == 4 else o.sm_util_percent))
         for i, o in enumerate(obs) if i > 0
     ]
     rows = replay_policy(obs, config(), policy="predictive", forecasts=forecasts)
