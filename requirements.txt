@@ -1,17 +1,5 @@
-# Core data exploration
-numpy
-pandas
-pyarrow
-
-# Baseline modelling and forecasting
-scikit-learn
-
-# Visualisation and experiment analysis
-matplotlib
-seaborn
-
-# Testing
-pytest
-
-# Add serving, optimisation, and deep-learning dependencies only
-# when the implementation phase requires them.
+# Compatibility entry point for local/Kaggle environments.
+# Canonical dependencies and optional groups are defined in pyproject.toml.
+# From the repository root, install with:
+#   python -m pip install -r requirements.txt
+-e .[test,analysis]

@@ -1,12 +1,28 @@
-# Python
+# Python bytecode and caches
 __pycache__/
 *.py[cod]
 *$py.class
 .Python
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.tox/
+.nox/
+.coverage
+.coverage.*
+htmlcov/
+
+# Virtual environments
 .venv/
 venv/
 env/
 ENV/
+
+# Build and package artifacts
+build/
+dist/
+*.egg-info/
+.eggs/
 
 # Notebooks
 .ipynb_checkpoints/
@@ -18,7 +34,7 @@ ENV/
 *.pem
 *.key
 
-# Dataset files and model artifacts
+# Dataset files and model artifacts (tracked historical files remain tracked)
 data/raw/*
 data/processed/*
 !data/raw/.gitkeep
@@ -34,13 +50,14 @@ data/processed/*
 *.safetensors
 *.gguf
 
-# Experiment outputs
+# Generated experiment outputs and logs
 outputs/
 artifacts/
 logs/
 *.log
+gpuflux_live_gpu_preflight.json
 
-# Editors and OS
+# Editors and operating systems
 .vscode/
 .idea/
 .DS_Store
