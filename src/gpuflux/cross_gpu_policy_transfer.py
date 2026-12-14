@@ -102,12 +102,11 @@ def evaluate_cross_gpu_policy_transfer(
         frame[numeric].to_numpy(float)
     ).all():
         raise ValueError("Forecasts must join to finite telemetry and predictions")
-    if ((frame[numeric] < 0) | (frame[numeric] > 100)).any():
-        raise ValueError("Telemetry and predictions must be in [0, 100]")
-
     gpu_names = sorted(frame.gpu_type.unique())
     if len(gpu_names) < 2:
         raise ValueError("Cross-GPU transfer requires at least two GPU types")
+    if (((frame[numeric] < 0) | (frame[numeric] > 100)).to_numpy()).any():
+        raise ValueError("Telemetry and predictions must be in [0, 100]")
     validation_by_gpu = {}
     test_by_gpu = {}
     split_by_gpu = {}
