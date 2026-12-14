@@ -31,10 +31,10 @@ def test_decisions_use_issue_time_not_target_time_memory_or_sm():
     replay, summary = build_causal_telemetry_replay(aligned, test)
     first = replay.iloc[0]
     assert not bool(first["reactive_high_pressure"])
-    assert first["issue_memory_guardrail_triggered"] is True
-    assert first["target_memory_guardrail_observed"] is True
-    assert first["actual_target_high_pressure"] is True
-    assert first["safe_scale_down_identifiable"] is False
+    assert bool(first["issue_memory_guardrail_triggered"])
+    assert bool(first["target_memory_guardrail_observed"])
+    assert bool(first["actual_target_high_pressure"])
+    assert not bool(first["safe_scale_down_identifiable"])
     assert first["allocation_action"] == "NO_GPU_COUNT_CHANGE_INFERRED"
     assert set(summary["signal"]) == {
         "reactive", "predictive_raw", "predictive_margin_adjusted"
@@ -45,8 +45,8 @@ def test_target_memory_is_not_used_as_decision_time_guardrail():
     aligned, test = _frames()
     replay, _ = build_causal_telemetry_replay(aligned, test)
     second = replay.iloc[1]
-    assert second["issue_memory_guardrail_triggered"] is True
-    assert second["target_memory_guardrail_observed"] is False
+    assert bool(second["issue_memory_guardrail_triggered"])
+    assert not bool(second["target_memory_guardrail_observed"])
 
 
 def test_rejects_missing_issue_time_observation():
