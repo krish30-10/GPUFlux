@@ -15,6 +15,7 @@ from .experiments import (
     get_experiment,
 )
 from .models import InferenceRequest
+from .demand import DemandForecasterConfig, ModelDemandForecaster
 from .orchestration import (
     GPUFluxOrchestrator,
     GPUState,
@@ -52,7 +53,7 @@ __all__ = [
     "InferenceRequest", "EventEngine", "SimulationEvent",
     "GPUFluxOrchestrator", "GPUState", "ModelProfile",
     "ModelDemandForecast", "OrchestrationConfig", "OrchestrationPlan",
-    "ReplicaMigration",
+    "ReplicaMigration", "DemandForecasterConfig", "ModelDemandForecaster",
     "ManagedGPUDevice", "ManagedGPUCluster",
     "RequestQueueManager", "SchedulerDecision",
     "StaticScheduler", "ReactiveScheduler", "GPUFluxScheduler",
