@@ -97,3 +97,72 @@ The estimator is intentionally separate from the existing Alibaba telemetry
 replay: that source contains aggregate GPU telemetry and does not provide
 per-model request arrivals or queue depths. Those signals must come from the
 serving/request layer before the forecasts can represent live demand.
+
+
+## Runtime reconciliation and NVIDIA telemetry
+
+The runtime integration now has two explicit boundaries:
+
+- `GPUFluxReconciler` translates an `OrchestrationPlan` into adapter operations.
+- `NvmlTelemetryCollector` reads physical NVIDIA device metrics through NVML.
+
+The reconciler defaults to dry-run. To apply a plan, callers must pass
+`dry_run=False` and provide an implementation of the `GPUModelRuntime`
+protocol. The adapter must implement GPU activation, model load/readiness,
+model-level drain, unload, whole-GPU drain, deactivation, and a fresh
+`GPUState` snapshot.
+
+Reconciliation is serial and make-before-break:
+
+1. Activate target GPUs.
+2. Load missing target replicas and wait for readiness.
+3. Drain and unload replicas absent from target placement.
+4. Drain and deactivate GPUs no longer required.
+5. Read a fresh snapshot and verify placement and active-state postconditions.
+
+If readiness or draining fails, reconciliation stops before proceeding to
+source removal. Operations already completed are not rolled back automatically;
+the caller must inspect the runtime and retry or intervene. The adapter must
+make model loading idempotent and must stop admitting new requests before a
+drain completes.
+
+Example dry-run:
+
+```python
+from gpuflux.reconciler import GPUFluxReconciler
+
+result = GPUFluxReconciler().reconcile(plan, runtime)  # dry_run=True
+for action in result.actions:
+    print(action)
+```
+
+Applying actions is intentionally explicit:
+
+```python
+result = GPUFluxReconciler().reconcile(plan, runtime, dry_run=False)
+if not result.completed:
+    raise RuntimeError(result.error)
+```
+
+NVIDIA telemetry is read-only:
+
+```bash
+pip install -e ".[nvidia]"
+```
+
+```python
+from gpuflux.nvml import NvmlTelemetryCollector
+
+with NvmlTelemetryCollector() as collector:
+    devices = collector.snapshot()
+```
+
+The collector reports GPU UUID/name, total/used/free VRAM, GPU utilization,
+and memory utilization. NVML does not report model residency, per-model
+requests, or queue depth. Those signals must come from a serving adapter;
+the collector deliberately does not fabricate them.
+
+**Hardware boundary:** this repository now contains a tested reconciliation
+contract and a read-only NVML collector, not a production-ready vLLM/Kubernetes
+adapter. A real serving adapter still needs to implement the runtime protocol
+and be validated on an actual NVIDIA host before enabling mutations.
