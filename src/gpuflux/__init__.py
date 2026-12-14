@@ -59,7 +59,7 @@ __all__ = [
     "GPUFluxReconciler", "ReconcileAction", "ReconcileResult",
     "NvmlTelemetryCollector", "NvidiaDeviceTelemetry",
     "VLLMModelSpec", "VLLMRuntimeAdapter",
-    "VLLMRequestGateway", "PredictiveControlLoop",
+    "VLLMRequestGateway", "PredictiveControlLoop", "PredictiveControlScheduler",
     "ManagedGPUDevice", "ManagedGPUCluster",
     "RequestQueueManager", "SchedulerDecision",
     "StaticScheduler", "ReactiveScheduler", "GPUFluxScheduler",
@@ -72,3 +72,4 @@ __all__ = [
 
 from .vllm_runtime import VLLMModelSpec, VLLMRuntimeAdapter
 from .gateway import VLLMRequestGateway, PredictiveControlLoop
+from .control_scheduler import PredictiveControlScheduler
