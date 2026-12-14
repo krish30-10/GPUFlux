@@ -169,3 +169,70 @@ def test_post_is_forwarded_and_response_is_streamed_inside_request_scope():
     assert headers["Content-Type"] == "application/json"
     assert runtime.in_flight == {0: 0, 1: 0}
     assert gateway.metrics()["chat"]["arrivals_total"] == 1
+
+
+def test_gateway_prefers_ready_replica_with_fewer_in_flight_requests():
+    from contextlib import contextmanager
+
+    class MultiReplicaRuntime(FakeRuntime):
+        def __init__(self):
+            super().__init__()
+            self.loaded = {0: ("chat",), 1: ("chat", "embed")}
+            self.in_flight = {0: 4, 1: 0}
+            self.selected = []
+
+        def is_accepting(self, gpu_id, model_id):
+            return model_id in self.loaded[gpu_id]
+
+        def snapshot(self):
+            return [
+                GPUState(gpu, 24, True, self.loaded[gpu], self.in_flight[gpu])
+                for gpu in (0, 1)
+            ]
+
+        @contextmanager
+        def request_scope(self, gpu_id, model_id):
+            self.selected.append(gpu_id)
+            self.in_flight[gpu_id] += 1
+            try:
+                yield f"http://127.0.0.1:{8100 + gpu_id}"
+            finally:
+                self.in_flight[gpu_id] -= 1
+
+    class Response:
+        status = 200
+        def __init__(self):
+            self.done = False
+        def getheaders(self):
+            return [("Content-Type", "application/json"), ("Content-Length", "2")]
+        def read(self, size):
+            if self.done:
+                return b""
+            self.done = True
+            return b"{}"
+        def close(self):
+            pass
+
+    class Connection:
+        def __init__(self, host, port, timeout):
+            captured["port"] = port
+        def request(self, *args, **kwargs):
+            pass
+        def getresponse(self):
+            return Response()
+        def close(self):
+            pass
+
+    runtime = MultiReplicaRuntime()
+    forecaster = ModelDemandForecaster(["chat", "embed"])
+    gateway = VLLMRequestGateway(
+        runtime=runtime,
+        routes={"/v1/chat/completions": "chat", "/v1/embeddings": "embed"},
+        forecaster=forecaster,
+        connection_factory=Connection,
+    )
+    captured = {}
+    response, body = call_app(gateway, "/v1/chat/completions", method="POST", body=b"{}")
+    assert response["status"] == "200 OK"
+    assert runtime.selected == [1]
+    assert captured["port"] == 8101
