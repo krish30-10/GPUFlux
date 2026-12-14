@@ -243,3 +243,112 @@ it does not power physical devices on or off.
 - Model loading, readiness polling, request draining, process termination,
   and final state snapshots are covered by mocked-process tests. No NVIDIA
   host has been exercised by GitHub CI; real GPU validation is still required.
+
+
+## OpenAI-compatible request gateway and predictive control loop
+
+`VLLMRequestGateway` is a standard-library WSGI application. It routes
+`POST /v1/chat/completions` and `POST /v1/embeddings` (or other explicitly
+configured `/v1/` paths) to the configured vLLM process, preserves upstream
+status/headers, and streams response bytes to the caller. Each request remains
+inside `runtime.request_scope()` for the entire response stream, so model
+draining stops new admissions and waits for active responses to finish.
+
+The gateway tracks per-model arrival counts, pending requests, in-flight
+requests, rejected requests, and exposes them at `GET /_gpuflux/metrics`.
+`GET /healthz` is a simple process health endpoint. The gateway uses a
+bounded per-model concurrency semaphore and queue wait timeout; saturation
+returns HTTP 503 with a retry hint.
+
+Example wiring (capacity values must first be benchmarked per model/GPU):
+
+```python
+import time
+from gpuflux.demand import DemandForecasterConfig, ModelDemandForecaster
+from gpuflux.gateway import VLLMRequestGateway, PredictiveControlLoop
+from gpuflux.orchestration import ModelProfile
+from gpuflux.vllm_runtime import VLLMModelSpec, VLLMRuntimeAdapter
+
+models = {
+    "chat": VLLMModelSpec("chat", "Qwen/Qwen2.5-3B-Instruct", 0, 8100),
+    "embed": VLLMModelSpec("embed", "BAAI/bge-small-en-v1.5", 1, 8101),
+}
+runtime = VLLMRuntimeAdapter(
+    models=models,
+    gpu_memory_gib={0: 24, 1: 24},
+)
+forecaster = ModelDemandForecaster(
+    ["chat", "embed"],
+    DemandForecasterConfig(
+        observation_window_seconds=10,
+        forecast_horizon_seconds=30,
+    ),
+)
+gateway = VLLMRequestGateway(
+    runtime=runtime,
+    routes={
+        "/v1/chat/completions": "chat",
+        "/v1/embeddings": "embed",
+    },
+    forecaster=forecaster,
+)
+control = PredictiveControlLoop(
+    gateway=gateway,
+    runtime=runtime,
+    models=[
+        # Illustrative only: replace with measured sustainable req/s values.
+        ModelProfile("chat", memory_gib=8, capacity_units_per_replica=10, min_replicas=1),
+        ModelProfile("embed", memory_gib=4, capacity_units_per_replica=20, min_replicas=1),
+    ],
+)
+
+try:
+    # Start the gateway locally; put an authenticated reverse proxy in front
+    # before allowing any other host to connect.
+    with gateway.serve(host="127.0.0.1", port=8080) as server:
+        import threading
+        server_thread = threading.Thread(target=server.serve_forever, daemon=True)
+        server_thread.start()
+        try:
+            while True:
+                now = time.monotonic()
+                time.sleep(10)  # one completed arrival observation window
+                result = control.tick(now_s=time.monotonic(), dry_run=True)
+                print(result["plan"])
+                # Keep dry_run=True until the plan and capacity model are
+                # reviewed on the target host. Enable mutations explicitly.
+        finally:
+            server.shutdown()
+            server_thread.join()
+finally:
+    runtime.close()
+```
+
+The first operational loop is deliberately **dry-run only**. Once demand
+windows and model capacity profiles have been calibrated, an operator may
+explicitly call `control.tick(..., dry_run=False)` to reconcile processes.
+The first version uses an EWMA of request arrivals plus a queue-backlog drain
+term; it is a simple online estimator, not a learned predictor. Capacity
+units must be measured in requests/second for the exact model, GPU, batch,
+sequence-length, and latency target.
+
+### Important limitations
+
+- The gateway currently forwards configured POST paths and streams response
+  bytes. It is not a full OpenAI API implementation, authentication system,
+  TLS terminator, or multi-tenant ingress.
+- Queue depth is the number of gateway requests waiting for a per-model
+  concurrency slot; the forecaster adds this backlog to estimated arrivals.
+  It is not the vLLM internal scheduler's token-level queue.
+- The gateway does not yet implement health-aware multi-replica routing,
+  automatic retry across replicas, request cancellation propagation, or
+  distributed/multi-host control.
+- The current vLLM runtime adapter has a fixed model-to-GPU mapping. The
+  controller's placement plan must therefore be compatible with the configured
+  adapter mapping; dynamic model relocation requires a follow-up adapter
+  enhancement.
+- Do not expose the development gateway or vLLM ports directly to the public
+  internet. Use an authenticated reverse proxy and appropriate network policy.
+- CI tests use fake runtime processes and a fake upstream HTTP connection.
+  They validate routing, streaming lifecycle, demand accounting, and dry-run
+  planning—not real GPU performance or physical savings.
