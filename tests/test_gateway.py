@@ -125,3 +125,47 @@ def test_routes_must_cover_all_forecaster_models():
             routes={"/v1/chat/completions": "chat"},
             forecaster=forecaster,
         )
+
+
+def test_post_is_forwarded_and_response_is_streamed_inside_request_scope():
+    class FakeResponse:
+        status = 200
+        def __init__(self):
+            self.chunks = [b'{"choices":', b'[]}', b'']
+        def getheaders(self):
+            return [("Content-Type", "application/json"), ("Content-Length", "14")]
+        def read(self, size):
+            return self.chunks.pop(0)
+        def close(self):
+            pass
+
+    class FakeConnection:
+        def __init__(self, host, port, timeout):
+            assert host == "127.0.0.1"
+            assert port == 8100
+            self.response = FakeResponse()
+            self.request_args = None
+        def request(self, method, path, body=None, headers=None):
+            self.request_args = (method, path, body, headers)
+            captured["upstream"] = self.request_args
+        def getresponse(self):
+            return self.response
+        def close(self):
+            pass
+
+    captured = {}
+    gateway, runtime = make_gateway(connection_factory=FakeConnection)
+    response, body = call_app(
+        gateway, "/v1/chat/completions", method="POST",
+        body=b'{"model":"chat","messages":[]}',
+    )
+    assert response["status"] == "200 OK"
+    assert body == b'{"choices":[]}'
+
+    method, path, request_body, headers = captured["upstream"]
+    assert method == "POST"
+    assert path == "/v1/chat/completions"
+    assert request_body == b'{"model":"chat","messages":[]}'
+    assert headers["Content-Type"] == "application/json"
+    assert runtime.in_flight == {0: 0, 1: 0}
+    assert gateway.metrics()["chat"]["arrivals_total"] == 1
