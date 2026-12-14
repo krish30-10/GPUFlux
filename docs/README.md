@@ -45,6 +45,10 @@
 - [False-positive-aware policy](false_positive_aware_policy_protocol.md)
 - [Cross-GPU policy transfer](cross_gpu_policy_transfer_protocol.md)
 
+## GenTD26 notebook recovery
+
+- [GenTD26 notebook recovery and source map](gentd26_notebook_recovery.md) — source-cell inventory, static validation, evidence limits, and migration requirements.
+
 ## Reproducible entry points
 
 - `experiments/run_forecasts.py`
