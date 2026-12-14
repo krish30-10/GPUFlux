@@ -166,3 +166,80 @@ the collector deliberately does not fabricate them.
 contract and a read-only NVML collector, not a production-ready vLLM/Kubernetes
 adapter. A real serving adapter still needs to implement the runtime protocol
 and be validated on an actual NVIDIA host before enabling mutations.
+
+
+## Concrete serving adapter: single-host vLLM
+
+The first concrete serving integration is `VLLMRuntimeAdapter`. It manages
+one vLLM OpenAI-compatible server process per (GPU, model) replica. Each
+process is bound to one physical GPU through `CUDA_VISIBLE_DEVICES` and a
+unique localhost port. This is a deliberately limited first deployment target:
+single host, one GPU per replica, no Kubernetes or multi-node tensor parallel.
+
+Install vLLM in the serving environment using the
+[official installation guide](https://docs.vllm.ai/en/latest/getting_started/installation/).
+The core GPUFlux package does not install vLLM automatically because its
+CUDA/PyTorch build must match the host environment.
+
+Example:
+
+```python
+from gpuflux.vllm_runtime import VLLMModelSpec, VLLMRuntimeAdapter
+from gpuflux.reconciler import GPUFluxReconciler
+
+runtime = VLLMRuntimeAdapter(
+    models={
+        "chat": VLLMModelSpec(
+            model_id="chat", model="Qwen/Qwen2.5-3B-Instruct",
+            gpu_id=0, port=8100,
+        ),
+        "embed": VLLMModelSpec(
+            model_id="embed", model="BAAI/bge-small-en-v1.5",
+            gpu_id=1, port=8101,
+        ),
+    },
+    gpu_memory_gib={0: 24, 1: 24},
+)
+try:
+    # Start with a dry run. The plan must target the configured model/GPU pairs.
+    preview = GPUFluxReconciler().reconcile(plan, runtime, dry_run=True)
+    print(preview.actions)
+
+    # Only after checking the plan, explicitly apply it.
+    applied = GPUFluxReconciler().reconcile(plan, runtime, dry_run=False)
+    if not applied.completed:
+        raise RuntimeError(applied.error)
+finally:
+    runtime.close()
+```
+
+### Request gateway contract
+
+The HTTP gateway must wrap each forwarded request in
+`runtime.request_scope(gpu_id, model_id)`. The context manager yields the
+replica's base URL and tracks in-flight requests. When a drain begins, new
+scopes are rejected and the drain waits for existing scopes to exit. A
+production gateway must route only to replicas for which
+`runtime.is_accepting(...)` is true, handle retryable admission failures,
+and expose per-model arrivals/queue depth to `ModelDemandForecaster`.
+
+The adapter polls vLLM's `/health_generate` endpoint before marking a replica
+ready. It starts and terminates server processes to load/unload whole model
+replicas; it does not use vLLM's development-only dynamic LoRA endpoints.
+The adapter's GPU activation/deactivation is logical scheduling state only:
+it does not power physical devices on or off.
+
+### Safety and current limits
+
+- Bind to localhost or a trusted private network. vLLM documents that its
+  `--api-key` does not protect every operational endpoint; use a hardened
+  reverse proxy before exposing a server beyond the host.
+- The initial adapter assumes one GPU per vLLM process and a static configured
+  mapping of model replicas to GPU IDs/ports. Reassigning a model to another
+  GPU requires a new `VLLMModelSpec` and a controller/runtime restart in this
+  first version.
+- The request gateway is an integration contract, not yet a complete
+  production ingress or OpenAI API proxy.
+- Model loading, readiness polling, request draining, process termination,
+  and final state snapshots are covered by mocked-process tests. No NVIDIA
+  host has been exercised by GitHub CI; real GPU validation is still required.
