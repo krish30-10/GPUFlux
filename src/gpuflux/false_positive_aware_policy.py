@@ -159,17 +159,27 @@ def evaluate_false_positive_aware_policy(
         test = gpu_group[gpu_group.partition == "test"].sort_values("target_time_s")
         if validation.empty or test.empty:
             raise ValueError(f"{gpu}: validation and test rows are required")
-        split_at = len(validation) // 2
+        # Select a chronological validation boundary that leaves both pressure
+        # classes in the threshold-selection suffix. This adapts only within
+        # validation and never consults held-out test outcomes.
+        validation_labels = (
+            validation.target_sm_util_pct.to_numpy(float) >= pressure_threshold_pct
+        )
+        candidate_splits = [
+            index for index in range(minimum_calibration_rows, len(validation) - 1)
+            if len(np.unique(validation_labels[index:])) == 2
+        ]
+        if not candidate_splits:
+            raise ValueError(
+                f"{gpu}: validation window cannot provide both pressure classes "
+                "in a disjoint threshold-selection suffix"
+            )
+        midpoint = len(validation) / 2
+        split_at = min(candidate_splits, key=lambda index: (abs(index - midpoint), index))
         calibration_rows = validation.iloc[:split_at]
         threshold_rows = validation.iloc[split_at:]
-        if len(calibration_rows) < minimum_calibration_rows or threshold_rows.empty:
-            raise ValueError(
-                f"{gpu}: validation window too small for disjoint calibration and selection"
-            )
         actual_cal = calibration_rows.actual.to_numpy(float)
-        actual_select = (
-            threshold_rows.target_sm_util_pct.to_numpy(float) >= pressure_threshold_pct
-        )
+        actual_select = validation_labels[split_at:]
         actual_test = (test.target_sm_util_pct.to_numpy(float) >= pressure_threshold_pct)
         if len(np.unique(actual_select)) < 2:
             # Threshold tuning on a one-class validation suffix is not defensible.
@@ -208,6 +218,7 @@ def evaluate_false_positive_aware_policy(
                 "gpu_type": gpu, "forecast_model": model,
                 "calibration_rows": len(calibration_rows),
                 "threshold_selection_rows": len(threshold_rows),
+                "validation_split_index": split_at,
                 "test_rows": len(test),
                 "calibration_coverage_target": coverage,
                 "calibrated_safety_margin": margin,
@@ -224,6 +235,9 @@ def evaluate_false_positive_aware_policy(
                 ],
                 "threshold_selection_method": (
                     "minimize_false_positives_subject_to_minimum_recall"
+                ),
+                "validation_split_method": (
+                    "closest_midpoint_with_both_classes_in_selection_suffix"
                 ),
             })
             for signal, predicted in signals.items():
