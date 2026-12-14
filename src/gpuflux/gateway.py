@@ -108,8 +108,9 @@ class VLLMRequestGateway:
                     "in_flight_requests": self._in_flight[model_id],
                     "rejected_requests": self._rejected[model_id],
                     "accepting": any(
-                        self.runtime.is_accepting(spec.gpu_id, model_id)
-                        for spec in (self.runtime.models[model_id],)
+                        model_id in state.loaded_models
+                        and self.runtime.is_accepting(state.gpu_id, model_id)
+                        for state in self.runtime.snapshot()
                     ),
                 }
                 for model_id in self.forecaster.model_ids
@@ -189,9 +190,24 @@ class VLLMRequestGateway:
             ])
             return [payload]
 
-        scope = self.runtime.request_scope(
-            self.runtime.models[model_id].gpu_id, model_id
-        )
+        candidates = [
+            state for state in self.runtime.snapshot()
+            if model_id in state.loaded_models
+            and self.runtime.is_accepting(state.gpu_id, model_id)
+        ]
+        if not candidates:
+            semaphore.release()
+            with self._lock:
+                self._rejected[model_id] += 1
+            payload = json.dumps({"error": {"message": "no ready replica is accepting requests"}}).encode()
+            start_response("503 Service Unavailable", [
+                ("Content-Type", "application/json"),
+                ("Content-Length", str(len(payload))),
+                ("Retry-After", "1"),
+            ])
+            return [payload]
+        selected_gpu = min(candidates, key=lambda state: (state.active_requests, state.gpu_id)).gpu_id
+        scope = self.runtime.request_scope(selected_gpu, model_id)
         try:
             upstream_url = scope.__enter__()
             body = self._read_body(environ)
