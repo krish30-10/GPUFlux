@@ -23,7 +23,7 @@ def _aligned():
 
 
 def test_final_validation_uses_common_heldout_window_and_proxy_labels():
-    detail, summary, forecast_summary, manifest = evaluate_final_2026_trace(
+    detail, summary, forecast_summary, calibration, manifest = evaluate_final_2026_trace(
         _aligned(), minimum_calibration_rows=8
     )
     assert set(summary.policy) == {"static", "reactive", "predictive"}
@@ -34,14 +34,15 @@ def test_final_validation_uses_common_heldout_window_and_proxy_labels():
     assert set(detail.capacity_metric_kind) == {"counterfactual_capacity_proxy"}
     assert set(manifest.partition) == {"train", "validation", "test", "embargo"}
     assert not forecast_summary.empty
+    assert calibration.selected_for_policy.any()
 
 
 def test_reference_capacity_does_not_use_test_allocation():
     original = _aligned()
-    _, first, _, _ = evaluate_final_2026_trace(original)
+    _, first, _, _, _ = evaluate_final_2026_trace(original)
     changed = original.copy()
     changed.loc[changed.time_s >= 121 * 3600, "allocated_gpu"] = 999
-    _, second, _, _ = evaluate_final_2026_trace(changed)
+    _, second, _, _, _ = evaluate_final_2026_trace(changed)
     first_ref = first[["gpu_type", "reference_gpus_from_train_validation"]]
     second_ref = second[["gpu_type", "reference_gpus_from_train_validation"]]
     pd.testing.assert_frame_equal(first_ref, second_ref)
