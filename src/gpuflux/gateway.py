@@ -127,9 +127,20 @@ class VLLMRequestGateway:
         return environ["wsgi.input"].read(length) if length else b""
 
     def serve(self, *, host: str = "127.0.0.1", port: int = 8080):
-        """Run a standard-library WSGI server; bind localhost by default."""
-        from wsgiref.simple_server import make_server
-        return make_server(host, port, self)
+        """Run a threaded WSGI server; bind localhost by default.
+
+        Threading is required for the per-model concurrency limits and
+        in-flight-aware replica selection to have effect under concurrent load.
+        """
+        from socketserver import ThreadingMixIn
+        from wsgiref.simple_server import WSGIServer, make_server
+
+        class ThreadedWSGIServer(ThreadingMixIn, WSGIServer):
+            daemon_threads = True
+
+        return make_server(
+            host, port, self, server_class=ThreadedWSGIServer
+        )
 
     def __call__(self, environ, start_response):
         method = environ.get("REQUEST_METHOD", "GET").upper()
