@@ -13,7 +13,7 @@ import numpy as np
 import pandas as pd
 
 from .forecast_runner import generate_forecasts
-from .policies import Forecast, Observation, PolicyConfig
+from .policies import PolicyConfig
 from .policy_evaluation import evaluate_policy_replay
 from .temporal_validation import TemporalSplit, build_split_manifest
 from .telemetry_margin import calibrate_telemetry_margins, summarize_telemetry_margin_test
@@ -31,7 +31,7 @@ def evaluate_final_2026_trace(
     coverage: float = 0.90,
     minimum_calibration_rows: int = 8,
     prediction_floor: float = 1.0,
-) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """Run the frozen policy comparison on each GPU type's untouched test tail.
 
     The reference GPU count is the ceiling of the maximum observed allocation
@@ -40,7 +40,8 @@ def evaluate_final_2026_trace(
     model is the lowest-MAE model on validation; its multiplicative margin is
     calibrated on validation and then frozen for test.
 
-    Returns (policy_detail, policy_summary, forecast_summary, split_manifest).
+    Returns policy detail, policy summary, forecast summary, calibration audit,
+    and split manifest.
     """
     required = {
         "gpu_type", "time_s", "mean_sm_util", "qps_norm", "allocated_gpu"
@@ -150,15 +151,6 @@ def evaluate_final_2026_trace(
             scale_down_delay_steps=scale_down_delay_steps,
             cooldown_steps=cooldown_steps,
         )
-        observations = [
-            Observation(float(t), float(sm))
-            for t, sm in test_observed.itertuples(index=False, name=None)
-        ]
-        predictive_forecasts = [
-            Forecast(float(row.target_time_s), float(row.issued_time_s),
-                     float(row.adjusted_prediction))
-            for row in selected_test.itertuples(index=False)
-        ]
         detail, summary = evaluate_policy_replay(
             test_observed,
             pd.DataFrame({
