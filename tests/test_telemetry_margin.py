@@ -42,8 +42,7 @@ def test_test_actuals_cannot_change_calibration_margin():
 
 def test_embargo_targets_are_rejected():
     manifest, forecasts = fixture_data()
-    forecasts.loc[forecasts.target_time_s == 9 * 3600, "target_time_s"] = 8 * 3600
-    forecasts.loc[forecasts.target_time_s == 8 * 3600, "issued_time_s"] = 7 * 3600
+    # Hour 9 is the explicit embargo target in this fixture.
     with pytest.raises(ValueError, match="embargo"):
         calibrate_telemetry_margins(forecasts, manifest,
             forecast_columns=("seasonal_pred",), coverage=0.75, minimum_calibration_rows=3)
