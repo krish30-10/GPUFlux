@@ -1,13 +1,13 @@
 """Small end-to-end checks for simulator runners."""
 
-from src.gpuflux.config import SimulationConfig, WorkloadSpec
-from src.gpuflux.events import EventEngine
-from src.gpuflux.models import InferenceRequest
-from src.gpuflux.runner import (
+from gpuflux.config import SimulationConfig, WorkloadSpec
+from gpuflux.events import EventEngine
+from gpuflux.models import InferenceRequest
+from gpuflux.runner import (
     run_threshold_scale_up_simulation,
     run_warm_policy_simulation,
 )
-from src.gpuflux.scheduler import StaticReplicaScheduler
+from gpuflux.scheduler import StaticReplicaScheduler
 
 
 WORKLOADS = [

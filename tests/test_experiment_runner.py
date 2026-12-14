@@ -2,10 +2,10 @@
 
 import pytest
 
-from src.gpuflux.config import DEFAULT_WORKLOADS, SimulationConfig
-from src.gpuflux.experiment_runner import run_experiment_suite
-from src.gpuflux.experiments import DEFAULT_EXPERIMENTS
-from src.gpuflux.models import InferenceRequest
+from gpuflux.config import DEFAULT_WORKLOADS, SimulationConfig
+from gpuflux.experiment_runner import run_experiment_suite
+from gpuflux.experiments import DEFAULT_EXPERIMENTS
+from gpuflux.models import InferenceRequest
 
 
 def make_shared_workload():

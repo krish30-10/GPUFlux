@@ -2,11 +2,11 @@
 
 import pytest
 
-from src.gpuflux.cluster import ManagedGPUDevice
-from src.gpuflux.config import SimulationConfig, WorkloadSpec
-from src.gpuflux.events import EventEngine
-from src.gpuflux.models import InferenceRequest
-from src.gpuflux.queues import RequestQueueManager
+from gpuflux.cluster import ManagedGPUDevice
+from gpuflux.config import SimulationConfig, WorkloadSpec
+from gpuflux.events import EventEngine
+from gpuflux.models import InferenceRequest
+from gpuflux.queues import RequestQueueManager
 
 
 def request(request_id, model_id, arrival):
