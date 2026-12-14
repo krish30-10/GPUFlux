@@ -25,11 +25,32 @@ from gpuflux.migration_placement import (
 )
 from gpuflux.migration_robustness import build_switching_workload
 from gpuflux.multi_model_placement import ModelSpec, PlacementConfig
-from experiments.evaluate_delay_aware_selective_placement import (
-    FORECAST_SCENARIOS, DELAYS, build_lead_forecasts,
-)
-
+FORECAST_SCENARIOS = {
+    "perfect": 1.00,
+    "underforecast_25pct": 0.75,
+    "overforecast_25pct": 1.25,
+}
+DELAYS = (0, 1, 2)
 THRESHOLD = 0.5
+
+
+def _true_demand(index: int, burst_length: int) -> dict[str, float]:
+    active = "chat" if (index // burst_length) % 2 == 0 else "embed"
+    return {
+        "chat": 4.0 if active == "chat" else 0.0,
+        "embed": 4.0 if active == "embed" else 0.0,
+    }
+
+
+def build_lead_forecasts(*, steps: int, burst_length: int, delay: int,
+                         forecast_factor: float):
+    if steps < 2 or burst_length < 1 or delay < 0 or forecast_factor < 0:
+        raise ValueError("Invalid lead-forecast scenario parameters")
+    return [
+        {name: value * forecast_factor
+         for name, value in _true_demand(min(i + delay + 1, steps), burst_length).items()}
+        for i in range(steps)
+    ]
 
 
 def evaluate(*, steps: int = 36, burst_length: int = 6,
