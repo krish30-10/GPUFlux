@@ -151,9 +151,6 @@ def evaluate_false_positive_aware_policy(
     }
     selection_rows = []
     test_groups = []
-    for (gpu, model), group in frame.groupby(["gpu_type"], sort=True):
-        # This loop is restructured below per model to retain matched test hours.
-        pass
 
     for gpu, gpu_group in frame.groupby("gpu_type", sort=True):
         validation = gpu_group[gpu_group.partition == "validation"].sort_values(
