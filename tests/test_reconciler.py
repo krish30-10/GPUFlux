@@ -92,10 +92,10 @@ def test_apply_stops_if_new_replica_does_not_become_ready():
             return False
 
     runtime = NotReady()
-    result = GPUFluxReconciler().reconcile(make_plan(), runtime, dry_run=False)
-    # Failure is surfaced, not hidden; already applied activation/load are visible.
-    assert not result.completed
-    assert "did not become ready" in result.error if result.error else False
+    with pytest.raises(RuntimeError, match="did not become ready"):
+        GPUFluxReconciler().reconcile(make_plan(), runtime, dry_run=False)
+    # Failure stops before any source replica is drained or unloaded.
+    assert runtime.states[2]["models"] == {"embed"}
 
 
 def test_reconciler_rejects_mismatched_inventory():
