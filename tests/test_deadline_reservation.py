@@ -23,7 +23,8 @@ def test_reservation_is_created_before_deadline_and_fulfilled():
         models, steps, forecasts, PlacementConfig(2, 8), load_delay_steps=0
     )
     assert rows[0]["event"] == "reservation_created"
-    assert rows[0]["serving_placement"] == [["chat"], []]
+    assert rows[0]["serving_placement"] == [[], []]
+    assert rows[0]["total_served"] == 0
     assert rows[0]["reservation_active"]
     assert rows[1]["event"] == "reservation_fulfilled"
     assert rows[1]["serving_placement"] == [["embed"], []]
@@ -52,15 +53,16 @@ def test_memory_infeasible_reservation_is_rejected_without_evicting_active():
     models = [ModelSpec("chat", 8, 4), ModelSpec("embed", 8, 4)]
     steps = [MultiModelStep({"chat": 4}), MultiModelStep({"chat": 4})]
     forecasts = [
-        {"chat": 0, "embed": 4},
+        {"chat": 4, "embed": 0},
         {"chat": 0, "embed": 4},
     ]
     rows = simulate_deadline_reservations(
         models, steps, forecasts, PlacementConfig(1, 8), load_delay_steps=1
     )
-    assert rows[0]["event"] == "reservation_rejected_memory"
-    assert rows[0]["serving_placement"] == [[]]
-    assert rows[0]["total_served"] == 0
+    assert rows[0]["event"] == "reservation_created"
+    assert rows[1]["event"] == "reservation_rejected_memory"
+    assert rows[1]["serving_placement"] == [["chat"]]
+    assert rows[1]["total_served"] == 4
 
 
 def test_accounting_and_memory_guardrails_hold():
