@@ -41,7 +41,16 @@ def _fixture():
             "seasonal_pred": previous, "ridge_base_pred": pred,
             "ridge_app_pred": pred,
         })
-    return aligned, pd.DataFrame(forecasts), manifest
+    forecast_frame = pd.DataFrame(forecasts)
+    eligible = manifest.loc[
+        manifest.partition.isin(["validation", "test"]),
+        ["gpu_type", "time_s"],
+    ].rename(columns={"time_s": "target_time_s"})
+    forecast_frame = forecast_frame.merge(
+        eligible, on=["gpu_type", "target_time_s"], how="inner",
+        validate="one_to_one",
+    )
+    return aligned, forecast_frame, manifest
 
 
 def test_end_to_end_keeps_validation_selection_disjoint_from_test():
@@ -52,7 +61,7 @@ def test_end_to_end_keeps_validation_selection_disjoint_from_test():
     )
     assert len(selection) == 3
     assert set(selection.calibration_rows) == {4}
-    assert set(selection.threshold_selection_rows) == {4}
+    assert set(selection.threshold_selection_rows) == {5}
     assert set(selection.test_rows) == {9}
     assert set(summary.signal) == {
         "reactive_fixed_threshold", "predictive_raw_fixed_threshold",
