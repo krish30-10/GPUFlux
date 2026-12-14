@@ -83,6 +83,25 @@ def test_forecaster_clamps_downward_projection_at_zero():
     assert second.demand_units >= 0
 
 
+
+def test_forecaster_uses_actual_elapsed_observation_duration_when_provided():
+    forecaster = ModelDemandForecaster(
+        ["chat"],
+        DemandForecasterConfig(
+            observation_window_seconds=15,
+            forecast_horizon_seconds=60,
+            ewma_alpha=1.0,
+        ),
+    )
+    forecast = forecaster.observe(
+        timestamp_s=100,
+        arrivals_by_model={"chat": 30},
+        queued_by_model={},
+        observation_duration_seconds=30,
+    )[0]
+    assert forecast.demand_units == pytest.approx(1.0)
+
+
 def test_forecaster_rejects_unknown_models_invalid_counts_and_nonmonotonic_time():
     forecaster = ModelDemandForecaster(["chat"])
     with pytest.raises(ValueError, match="Unknown models"):
