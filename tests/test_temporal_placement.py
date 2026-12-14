@@ -27,8 +27,11 @@ def test_predictive_forecast_can_prepare_before_burst():
     rows = simulate_temporal_placement(
         models, steps, PlacementConfig(2, 30), policy="predictive",
         load_delay_steps=0)
-    assert rows[1]["total_served"] == 0
-    assert rows[2]["total_served"] == 8
+    # A forecast issued at step 0 for step 1 is ready at the start of
+    # step 1 when load_delay_steps=0; it should serve the burst immediately.
+    assert rows[0]["total_served"] == 0
+    assert rows[1]["total_served"] == 8
+    assert rows[1]["event"] == "placement_activated"
 
 
 def test_static_reference_uses_peak_replay_demand():
