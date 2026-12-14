@@ -20,9 +20,9 @@ def test_static_is_fixed_and_does_not_claim_serving_metrics():
 
 def test_reactive_uses_previous_observation_and_waits_for_scale_up():
     rows = replay_policy(observations(), config(), policy="reactive")
-    assert rows[2]["allocated_gpus"] == 2  # previous observation low
-    assert rows[3]["allocated_gpus"] == 2  # previous high, change pending
-    assert rows[4]["allocated_gpus"] == 9  # change completes
+    assert rows[2]["allocated_gpus"] == 2  # previous low-pressure decision completes
+    assert rows[4]["allocated_gpus"] == 2  # high-pressure scale-up pending
+    assert rows[5]["allocated_gpus"] == 9  # scale-up completes
 
 
 def test_predictive_uses_only_forecasts_available_before_decision():
@@ -35,8 +35,8 @@ def test_predictive_uses_only_forecasts_available_before_decision():
     ]
     rows = replay_policy(obs, config(), policy="predictive", forecasts=forecasts)
     assert rows[2]["allocated_gpus"] == 2
-    assert rows[3]["event"] == "scale_requested"
-    assert rows[4]["allocated_gpus"] == 9
+    assert rows[4]["event"] == "scale_requested"
+    assert rows[5]["allocated_gpus"] == 9
 
 
 def test_future_information_is_rejected():
