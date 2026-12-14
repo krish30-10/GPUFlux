@@ -107,9 +107,10 @@ def test_invalid_forecast_length_and_negative_delay_are_rejected():
 
 def test_reservations_repeat_across_alternating_model_transitions():
     models = [ModelSpec("chat", 8, 4), ModelSpec("embed", 8, 4)]
-    active = ["chat", "chat", "embed", "embed", "chat", "chat"]
+    active = ["none", "chat", "chat", "embed", "embed", "chat", "chat"]
     steps = [
-        MultiModelStep({"chat": 4} if name == "chat" else {"embed": 4})
+        MultiModelStep({} if name == "none" else
+                       ({"chat": 4} if name == "chat" else {"embed": 4}))
         for name in active
     ]
     forecasts = [
